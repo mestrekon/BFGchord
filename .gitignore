@@ -1,0 +1,5 @@
+# Local editor, operating-system, and scratch files
+.vscode/
+.DS_Store
+Thumbs.db
+*.log

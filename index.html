@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101714">
+  <meta name="description" content="ChordLab: an interactive, 24-fret guitar workspace. Explore notes and build guitar shapes, right in your browser.">
+  <title>ChordLab — Gitar çalışma alanı</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c5ef8a'/%3E%3Cpath d='M20 12v40m12-40v40m12-40v40M12 24h40M12 40h40' stroke='%23101714' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23101714'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace" data-i18n="skip">Klavyeye geç</a>
+  <header class="site-header shell">
+    <a class="brand" href="./" aria-label="ChordLab">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="11" fill="currentColor"/><path d="M13 8v24m7-24v24m7-24v24M8 15h24M8 25h24" stroke="#101714" stroke-width="1.5"/><circle cx="20" cy="20" r="4" fill="#101714"/></svg>
+      <span>Chord<span class="brand-light">Lab</span><span class="brand-period">.</span></span>
+    </a>
+    <div class="header-meta"><span class="version">v0.1 <span data-i18n="version">Klavye</span></span>
+      <div class="segmented language-switch" role="group" aria-label="Dil / Language">
+        <button type="button" data-language="tr" aria-pressed="true" lang="tr">TR</button>
+        <button type="button" data-language="en" aria-pressed="false" lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="intro" aria-labelledby="page-title">
+      <div><p class="eyebrow" data-i18n="eyebrow">GİTAR ÇALIŞMA ALANI</p>
+        <h1 id="page-title" data-i18n="title">Her perde, yeni bir fikir.</h1>
+        <p class="intro-copy" data-i18n="intro">Notaları seç. Kendi şekillerini oluştur. Klavyeyi keşfet.</p>
+      </div>
+      <div class="tuning"><span class="tuning-icon" aria-hidden="true">≋</span><div><span class="small-label" data-i18n="tuning">STANDART AKORT</span><span class="tuning-notes">E A D G B E</span></div></div>
+    </section>
+
+    <section class="workspace panel" id="workspace" aria-labelledby="fretboard-title">
+      <div class="workspace-toolbar">
+        <div class="section-heading"><span class="section-icon" aria-hidden="true">♮</span><h2 id="fretboard-title" data-i18n="fretboard">Gitar klavyesi</h2><span class="quiet-tag" data-i18n="fretCount">24 perde</span></div>
+        <div class="display-controls">
+          <label class="checkbox-label"><input id="show-notes" type="checkbox" checked><span data-i18n="showNotes">Nota adları</span></label>
+          <div class="segmented accidental-switch" role="group" id="accidental-control" aria-label="Nota yazımı">
+            <button type="button" data-accidental="sharp" aria-pressed="true" aria-label="Diyez">♯</button>
+            <button type="button" data-accidental="flat" aria-pressed="false" aria-label="Bemol">♭</button>
+          </div>
+        </div>
+      </div>
+      <p class="board-instruction" id="board-instruction" data-i18n="boardHint">Bir perdeye tıkla. Açık tel için tel adına, susturmak için × işaretine dokun.</p>
+      <div class="fretboard-scroll" id="fretboard-scroll" tabindex="0" role="region" aria-label="Gitar klavyesi, yatay kaydırılabilir" aria-describedby="board-instruction keyboard-help">
+        <div class="fretboard" id="fretboard"></div>
+      </div>
+      <div class="board-caption"><div class="legend"><span><i class="legend-dot selected-dot"></i><span data-i18n="selected">Seçili nota</span></span><span><i class="legend-dot open-dot"></i><span data-i18n="open">Açık tel</span></span><span><b class="muted-symbol">×</b><span data-i18n="muted">Susturulmuş</span></span></div><span class="scroll-hint" data-i18n="scrollHint">24 perde için yatay kaydır</span></div>
+      <div class="workspace-actions"><div class="action-group"><button class="button button-primary" type="button" id="load-example"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="3" stroke="currentColor" stroke-width="1.5"/><circle cx="7" cy="7" r="1" fill="currentColor"/><circle cx="13" cy="13" r="1" fill="currentColor"/><circle cx="10" cy="10" r="1" fill="currentColor"/></svg><span data-i18n="example">Örnek şekil</span></button><button class="button button-secondary" type="button" id="open-strings" data-i18n="openAll">Telleri aç</button></div><button class="button button-quiet" type="button" id="clear-selection"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 5v4h4M4.5 8A6 6 0 1 1 4 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="clear">Temizle</span></button></div>
+    </section>
+
+    <div class="results-layout">
+      <section class="selection-panel panel" aria-labelledby="selection-title">
+        <div class="result-heading"><h2 id="selection-title" data-i18n="yourNotes">Seçtiğin notalar</h2><span class="count-badge" id="selection-count">0 / 6 tel</span></div>
+        <div class="selection-empty" id="selection-empty"><span class="empty-symbol" aria-hidden="true">♩</span><div><p data-i18n="emptyTitle">İlk notayla başla.</p><span data-i18n="emptyCopy">Klavyeden bir perde seç veya örnek şekli yükle.</span></div></div>
+        <ol class="selected-notes" id="selected-notes" aria-label="Seçilen notalar" hidden></ol>
+        <div class="selection-facts"><div><span class="small-label" data-i18n="pitchClasses">BENZERSİZ NOTALAR</span><p id="pitch-classes">—</p></div><div><span class="small-label" data-i18n="lowestNote">EN PES NOTA</span><p id="lowest-note">—</p></div></div>
+      </section>
+      <aside class="next-panel panel" aria-labelledby="next-title"><div class="next-label"><span class="small-label" data-i18n="nextStep">BİR SONRAKİ ADIM</span><span class="quiet-tag">v0.2</span></div><div class="next-visual" aria-hidden="true"><span></span><span></span><span></span><span></span><i>?</i></div><h2 id="next-title" data-i18n="chordTitle">Bu notalar hangi akor?</h2><p data-i18n="chordCopy">Akor tanıma, alternatif isimler ve aralık analizi bir sonraki sürümde burada olacak.</p><span class="planned-tag" data-i18n="planned">Geliştirme planında</span></aside>
+    </div>
+
+    <details class="help panel"><summary><span data-i18n="helpTitle">Küçük bir klavye rehberi</span><span class="details-plus" aria-hidden="true">+</span></summary><div class="help-content"><p data-i18n="helpStrings">Üstte ince E (1. tel), altta kalın E (6. tel) bulunur. Her telde aynı anda tek nota seçilir. Seçili perdeye tekrar tıklamak teli susturur.</p><p data-i18n="helpFrets">0 açık teldir. 12. perdede nota bir oktav, 24. perdede iki oktav yükselir. ♯ / ♭ aynı ses için farklı bir yazım seçer; akora göre nota yazımı ileride eklenecek.</p><p id="keyboard-help" data-i18n="helpKeyboard">Klavye: Tab ile alana gir, yön tuşlarıyla perdeler arasında ilerle, Home / End ile telin başına / sonuna git. Enter veya Space ile seç.</p></div></details>
+  </main>
+  <footer class="site-footer shell"><p><span class="footer-brand">ChordLab</span><span data-i18n="footer">Merakla tasarlandı. Müzikle gelişiyor.</span></p><span data-i18n="local">Tamamen tarayıcında çalışır.</span></footer>
+  <div id="status-message" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+  <noscript><p class="noscript">ChordLab için JavaScript'i etkinleştir. / Enable JavaScript to use ChordLab.</p></noscript>
+</body>
+</html>
