@@ -6,7 +6,7 @@
 
 BFGchord is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; this release connects explainable chord recognition with scale and mode exploration.
 
-**Current release: v0.3 — Scales, modes, and contextual chord interpretations.** Known chords retain their template matches. Other collections can receive a compositional name based on a nearby chord, added intervals, and compatible modal context.
+**Current release: v0.3.1 — Scales, modes, and contextual chord interpretations.** Known chords retain their template matches. Other collections can receive a compositional name based on a nearby chord, added intervals, and compatible modal context. This patch adds green mode rings and versions the static assets so returning visitors load the matching interface, styles, and scripts.
 
 ## Features
 
@@ -218,6 +218,8 @@ Useful regression checks when editing the project:
 All asset paths are relative, so the repository subpath works without configuration. See GitHub's official guides for [creating a Pages site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site) and [configuring a publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
 For the existing repository, push the new commits to `https://github.com/mestrekon/BFGchord.git`. A configured Pages source can then publish the updated static files. The local development workflow does not push changes automatically.
+
+When changing CSS or JavaScript, bump the shared `?v=` value on all four asset URLs in `index.html` in the same commit. This prevents a cached script or stylesheet from being combined with a newer page. Keep the visible release label and this README's current release in sync.
 
 ### Search visibility
 
