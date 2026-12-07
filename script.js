@@ -97,6 +97,7 @@ const translations = {
     boardScale: "Klavyedeki gam / mod", modeRings: "Mod halkaları", automaticScale: "Otomatik · seçili notalara göre",
     modePitch: "Gam / mod notası · kalın halka tonik", noBoardScale: "Bir gam / mod seç veya klavyeden nota seçerek önerileri gör.",
     automaticMode: name => `Önerilen: ${name}`, pinnedMode: "Mod sabit. Yeşil halkaları izleyerek nota ve akor seçebilirsin.",
+    selectSuggestedScale: "Bu modu seç", scaleSelected: "Seçildi",
     scaleEmpty: "Nota seç veya bir tonik/aile seçerek gamları keşfet.", selectedScale: "İNCELENEN GAM / MOD",
     scaleContext: "Uyum, tüm seçili seslerin bu koleksiyonda bulunmasıdır. Tek bir akor tonal merkezi kesin olarak belirlemez.",
     scaleResultsLabel: "Gam ve mod sonuçları", scaleCount: count => `${count} uyumlu`, scaleBrowseCount: count => `${count} koleksiyon`,
@@ -144,6 +145,7 @@ const translations = {
     boardScale: "Fretboard scale / mode", modeRings: "Mode rings", automaticScale: "Automatic · based on selected notes",
     modePitch: "Scale / mode note · thick ring is tonic", noBoardScale: "Choose a scale / mode, or select fretboard notes to see suggestions.",
     automaticMode: name => `Suggested: ${name}`, pinnedMode: "Mode pinned. Follow the green rings while selecting notes and chords.",
+    selectSuggestedScale: "Select this mode", scaleSelected: "Selected",
     scaleEmpty: "Select notes, or choose a tonic/family to explore scales.", selectedScale: "SELECTED SCALE / MODE",
     scaleContext: "A match means every selected pitch belongs to the collection. A single chord does not establish a tonal centre.",
     scaleResultsLabel: "Scale and mode results", scaleCount: count => `${count} compatible`, scaleBrowseCount: count => `${count} collections`,
@@ -209,7 +211,8 @@ const elements = {
   scaleName: document.querySelector("#scale-name"), scaleParent: document.querySelector("#scale-parent"),
   scaleNotes: document.querySelector("#scale-notes"), scaleOutside: document.querySelector("#scale-outside"), showScale: document.querySelector("#show-scale"),
   boardScale: document.querySelector("#board-scale-select"), boardShowScale: document.querySelector("#show-scale-board"),
-  boardScaleStatus: document.querySelector("#board-scale-status"), modeRingLegend: document.querySelector("#mode-ring-legend")
+  boardScaleStatus: document.querySelector("#board-scale-status"), modeRingLegend: document.querySelector("#mode-ring-legend"),
+  selectSuggestedScale: document.querySelector("#select-suggested-scale")
 };
 
 const exampleShapes = Object.freeze({
@@ -564,6 +567,9 @@ function updateBoardScaleControls() {
   });
   elements.modeRingLegend.hidden = !state.showScale || !state.activeScale;
   elements.boardScaleStatus.textContent = !state.activeScale ? t("noBoardScale") : state.pinnedScale ? t("pinnedMode") : t("automaticMode", scaleName(state.activeScale));
+  elements.selectSuggestedScale.hidden = !state.activeScale;
+  elements.selectSuggestedScale.disabled = Boolean(state.pinnedScale);
+  elements.selectSuggestedScale.textContent = t(state.pinnedScale ? "scaleSelected" : "selectSuggestedScale");
 }
 
 function chooseScale(id) {
@@ -684,6 +690,9 @@ elements.scaleResults.addEventListener("click", event => {
   if (!button) return;
   chooseScale(button.dataset.scale);
   elements.scaleResults.querySelector(`[data-scale="${state.scaleChoice}"]`).focus({preventScroll:true});
+});
+elements.selectSuggestedScale.addEventListener("click", () => {
+  if (state.activeScale && !state.pinnedScale) chooseScale(state.activeScale.id);
 });
 elements.boardScale.addEventListener("change", () => {
   if (elements.boardScale.value) {

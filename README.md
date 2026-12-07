@@ -6,7 +6,7 @@
 
 BFGchord is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; this release connects explainable chord recognition with scale and mode exploration.
 
-**Current release: v0.3.1 — Scales, modes, and contextual chord interpretations.** Known chords retain their template matches. Other collections can receive a compositional name based on a nearby chord, added intervals, and compatible modal context. This patch adds green mode rings and versions the static assets so returning visitors load the matching interface, styles, and scripts.
+**Current release: v0.3.2 — Scales, modes, and contextual chord interpretations.** Known chords retain their template matches. Other collections can receive a compositional name based on a nearby chord, added intervals, and compatible modal context. This patch adds one-click selection beside the suggested mode. Static assets are versioned so returning visitors load the matching interface, styles, and scripts.
 
 ## Features
 
@@ -52,6 +52,8 @@ Then visit `http://127.0.0.1:8000`. Python is only an optional development serve
 6. Inspect the chord analysis. Select an alternative name to see how the same pitches take different roles. This changes the interpretation, not the selected frets. A new selection restores the highest-ranked interpretation.
 7. Choose a collection from **Fretboard scale / mode** above the board or from **Scale & mode finder** below. This pins the mode and enables green rings around its notes on all 24 frets and open strings; tonic rings are thicker. Every fret remains clickable for chord selection, including notes outside the mode. The **Mode rings** switch hides or shows the rings without clearing notes. Rings remain visible when note labels are hidden.
 8. Filter by tonic or family. If no exact collection fits those filters, nearby collections list their outside pitches. Clear the notes and choose a tonic/family to browse scales independently.
+
+Click **Select this mode** beside the suggestion above the fretboard to pin that exact collection and enable its green rings without changing any selected frets. The button reads **Selected** while a mode is pinned; it is hidden when there is no suggestion.
 
 A pinned mode stays in place while selecting, muting, or clearing notes. Its outside pitches are reported in the scale panel and selected outside notes appear peach on the board. Choose **Automatic · based on selected notes** above the board to return to changing suggestions. Changing the lower tonic/family filters also returns to automatic suggestions.
 

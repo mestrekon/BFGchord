@@ -66,7 +66,9 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 .board-scale-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin: 17px 26px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 11px; background: #131d17; }
 .board-scale-picker { display: grid; gap: 6px; min-width: 0; font-size: .8125rem; color: var(--muted); }
 .board-scale-picker select { width: 310px; max-width: 100%; }
-.board-scale-status { flex: 1 1 210px; font-size: .8125rem; color: var(--muted); }
+.board-scale-suggestion { display: flex; flex: 1 1 300px; align-items: center; gap: 12px; min-width: 0; }
+.board-scale-status { flex: 0 1 auto; min-width: 0; font-size: .8125rem; color: var(--muted); overflow-wrap: anywhere; }
+.board-scale-suggestion .board-quick-select { flex: 0 0 auto; color: var(--accent); border-color: #c5ef8a55; white-space: nowrap; }
 .fretboard-scroll { overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-left: var(--rail); scrollbar-color: #546a53 #121b16; scrollbar-width: thin; padding: 0 0 8px; margin: 17px 20px 0; }
 .fretboard { min-width: calc(var(--rail) + 24 * 3rem); padding-bottom: 1px; }
 .fret-header, .string-row { display: grid; grid-template-columns: var(--rail) repeat(24, minmax(3rem, 1fr)); }
@@ -255,7 +257,7 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
   .board-scale-controls { margin: 14px 16px 0; padding: 12px; gap: 8px 16px; }
   .board-scale-picker { width: 100%; }
   .board-scale-picker select { width: 100%; }
-  .board-scale-status { flex-basis: 100%; }
+  .board-scale-suggestion { flex-basis: 100%; }
   .fretboard-scroll { margin-inline: 10px; }
   .board-caption { padding: 7px 16px 16px; flex-direction: column; gap: 10px; }
   .legend { gap: 15px; }
