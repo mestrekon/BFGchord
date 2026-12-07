@@ -29,6 +29,7 @@ const ChordAnalyzer = (() => {
     "#9": interval(3, 9, "♯9", "Artmış dokuzlu", "Augmented ninth"),
     "11": interval(5, 11, "11", "Tam on birli", "Perfect eleventh"),
     "#11": interval(6, 11, "♯11", "Artmış on birli", "Augmented eleventh"),
+    "b13": interval(8, 13, "♭13", "Minör on üçlü", "Minor thirteenth"),
     "13": interval(9, 13, "13", "Majör on üçlü", "Major thirteenth")
   });
 
@@ -138,7 +139,7 @@ const ChordAnalyzer = (() => {
     }
     return {
       id: `${root}:${chordTemplate.id}:${externalBass ? "slash" : "chord"}`,
-      root, template: chordTemplate, bassMidi, bassPitchClass, bassTone: externalBass ? null : bassTone,
+      root, template: chordTemplate, bassMidi, bassPitchClass, bassTone: externalBass ? null : bassTone, method: "template",
       externalBass, inversion, omitted,
       present: chordTemplate.tones.filter(tone => relative.includes(tone.semitones)),
       // This is an ordering rule, not a statistical confidence. Prefer full
@@ -182,7 +183,91 @@ const ChordAnalyzer = (() => {
     return { ...result, status: candidates.length ? "matched" : pitchClasses.length === 2 ? "interval" : "unmatched", candidates };
   }
 
-  return Object.freeze({ analyze, formatName, getChordTones, getPitchName, templates });
+  function analyzeWithContext(input, modes = [], preferredScaleId = null) {
+    const exact = analyze(input);
+    // A scale must never replace an already supported chord or invent pitches.
+    if (exact.status !== "unmatched") return exact;
+    if (!Array.isArray(modes)) throw new TypeError("Expected an array of scale matches.");
+    const compatible = modes.filter(mode => mode && Array.isArray(mode.pitchClasses) && exact.pitchClasses.every(pitch => mode.pitchClasses.includes(pitch)));
+    const preferred = compatible.find(mode => mode.id === preferredScaleId);
+    const candidates = [];
+    for (const root of exact.pitchClasses) {
+      const relative = exact.pitchClasses.map(pitch => mod12(pitch - root));
+      const rootedModes = compatible.filter(mode => mode.root === root);
+      const context = (preferred?.root === root ? preferred : null) ?? rootedModes[0] ?? compatible[0] ?? null;
+      for (const base of templates) {
+        const hasThird = relative.includes(3) || relative.includes(4);
+        if ((base.id === "power" || base.id.toLowerCase().includes("sus")) && hasThird) continue;
+        if ((base.id.toLowerCase().includes("diminished") || base.id.toLowerCase().includes("augmented")) && relative.includes(7)) continue;
+        // Keep the sounded root and every defining tone. Only a natural fifth
+        // can be absent from a comparison base; show that omission explicitly.
+        const omitted = base.tones.filter(tone => !relative.includes(tone.semitones));
+        if (omitted.some(tone => tone.symbol !== "5")) continue;
+        const shared = base.tones.length - omitted.length;
+        if (shared < 2) continue;
+        if (base.tones.some(tone => tone.symbol === "♭3") && relative.includes(4)) continue;
+        const extraSemitones = relative.filter(distance => !base.tones.some(tone => tone.semitones === distance));
+        if (!extraSemitones.length || extraSemitones.length > 3) continue;
+        const hasSeventh = base.tones.some(tone => tone.degree === 7);
+        const additions = extraSemitones.map(distance => {
+          const modeTone = context?.root === root ? context.pattern?.tones.find(tone => tone.semitones === distance) : null;
+          const keys = {1:"b9", 2:"9", 3:"#9", 4:"3", 5:"11", 6:"#11", 7:"5", 8:"b13", 9:hasSeventh ? "13" : "6", 10:"b7", 11:"7"};
+          // Where the fifth is absent, a mode's altered fifth can supply the
+          // role. With a natural fifth present, a tritone is spelled as ♯11.
+          if (modeTone?.degree === 5 && !relative.includes(7)) {
+            if (distance === 6) keys[6] = "b5";
+            if (distance === 8) keys[8] = "#5";
+          }
+          return intervals[keys[distance]];
+        }).sort((a,b) => a.degree - b.degree || a.semitones - b.semitones);
+        const existingAdd = base.suffix.match(/^(m?)\(?add(9|11)\)?$/);
+        let suffix;
+        if (existingAdd) {
+          const degrees = [intervals[existingAdd[2]], ...additions].sort((a,b) => a.degree - b.degree || a.semitones - b.semitones);
+          suffix = `${existingAdd[1]}(add${degrees.map(tone => tone.symbol).join(",")})`;
+        } else {
+          suffix = `${base.suffix}(add${additions.map(tone => tone.symbol).join(",")})`;
+        }
+        const tones = [...base.tones, ...additions].sort((a,b) => a.degree - b.degree || a.semitones - b.semitones);
+        const present = tones.filter(tone => relative.includes(tone.semitones));
+        const bassPitchClass = exact.bassMidi % 12;
+        const bassTone = present.find(tone => mod12(root + tone.semitones) === bassPitchClass);
+        const inversion = bassTone.degree === 1 ? 0 : bassTone.degree === 3 ? 1 : bassTone.degree === 5 ? 2 : bassTone.degree === 7 ? 3 : null;
+        const synthetic = Object.freeze({
+          id: `derived-${base.id}-${additions.map(tone => tone.symbol).join("-")}`, suffix,
+          tones: Object.freeze(tones), optional: Object.freeze([...new Set([...base.optional, ...omitted])]), names: base.names
+        });
+        candidates.push({
+          id: `${root}:${synthetic.id}`, root, template: synthetic, baseTemplate: base,
+          method: "derived", present, omitted, bassMidi: exact.bassMidi, bassPitchClass, bassTone,
+          inversion, externalBass: false, additions,
+          comparison: {shared, total:base.tones.length, added:additions.length, omitted:omitted.length},
+          contextId: context?.id ?? null,
+          // Similarity is an edit-cost ranking. Scale containment supports an
+          // interval interpretation; it does not establish a tonal centre.
+          score: shared * 12 - additions.length * 12 - omitted.length * 24
+            + (root === bassPitchClass ? 30 : 0) + (rootedModes.length ? 6 : compatible.length ? 2 : 0)
+            + (preferred?.root === root ? 8 : 0) - base.tones.length
+        });
+      }
+    }
+    candidates.sort((a,b) => b.score - a.score || a.root - b.root || a.id.localeCompare(b.id, "en"));
+    const unique = new Map();
+    candidates.forEach(candidate => {
+      const name = formatName(candidate);
+      if (!unique.has(name)) unique.set(name, candidate);
+    });
+    const interpretations = [...unique.values()].slice(0, 8);
+    return { ...exact, status: interpretations.length ? "matched" : exact.status, candidates: interpretations };
+  }
+
+  function formatBaseName(candidate, accidental = "sharp") {
+    const base = candidate.baseTemplate ?? candidate.template;
+    const omissions = candidate.omitted.length ? `(${candidate.omitted.map(tone => `no${tone.symbol}`).join(",")})` : "";
+    return `${getPitchName(candidate.root, accidental)}${base.suffix}${omissions}`;
+  }
+
+  return Object.freeze({ analyze, analyzeWithContext, formatName, formatBaseName, getChordTones, getPitchName, spellTone, templates });
 })();
 
 // Keep classic browser scripts working from file://, and use the same engine in
