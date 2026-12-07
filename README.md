@@ -2,17 +2,22 @@
 
 **An interactive guitar workspace for exploring notes, shapes, and music theory.**
 
-ChordLab is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; the first release focuses on a reliable, understandable fretboard.
+ChordLab is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; this release adds an explainable chord-recognition engine to the interactive fretboard.
 
-**Current release: v0.1 — Interactive fretboard.** Chord recognition is the next milestone and is not implemented in this release.
+**Current release: v0.2 — Custom chord recognition.** Recognition uses explicit interval templates and deterministic ranking, implemented in this repository.
 
 ## Features
 
 - Six strings and all 24 frets in standard tuning, E2–A2–D3–G3–B3–E4.
 - One selected note per string, including open and muted strings.
 - Live note names, octave numbers, unique pitch classes, and the lowest selected pitch.
+- Recognition across 40 chord templates: major, minor, diminished, augmented, suspended, added-tone, sixth, seventh, ninth, eleventh, thirteenth, and selected altered dominant chords.
+- Selectable alternative interpretations with root-relative notes and intervals.
+- Inversions and slash chords, including a separate non-chord bass.
+- Explicit omitted-tone labels for supported guitar voicings.
+- Chord-aware spelling, including E♯ in C♯ major and B♭♭ in Cdim7.
 - Sharp / flat display, with note-name visibility controls.
-- A fixed example shape, open-all, and clear actions.
+- Example shapes for Em, C, Am7, Cmaj7, C/E, C13, C/F♯, and Cdim7; open-all and clear actions.
 - Turkish and English interfaces, including accessible control labels.
 - Responsive dark interface with a horizontally scrollable fretboard and sticky string controls.
 - Keyboard navigation, visible focus indicators, screen-reader announcements, and reduced-motion support.
@@ -34,15 +39,16 @@ Then visit `http://127.0.0.1:8000`. Python is only an optional development serve
 
 1. Select any fret to activate that note. A new selection replaces the previous note on the same string.
 2. Select the same fret again to mute the string, or use its **×** button.
-3. Select a string's **E / B / G / D / A / E** button to play an open string in the selection. No audio is generated in v0.1.
-4. Use **Try a shape** to load the fixed E-minor fingering `0 2 2 0 0 0` (low E to high E). This is a preset, not a recognition result.
+3. Select a string's **E / B / G / D / A / E** button to include an open string. Audio playback is a future milestone.
+4. Use **Try a shape** to load the E-minor fingering `0 2 2 0 0 0` (low E to high E), or explore the examples below the analysis panel. Presets supply fingerings; the analyzer computes their names from the resulting pitches.
 5. Read the selected notes below the board, ordered from string 6 to string 1. The lowest note is computed by pitch, not by string position.
+6. Inspect the chord analysis. Select an alternative name to see how the same pitches take different roles. This changes the interpretation, not the selected frets. A new selection restores the highest-ranked interpretation.
 
 The board shows high E at the top and low E at the bottom. On narrow screens, scroll horizontally to reach the higher frets. String controls stay visible.
 
 **Keyboard:** Tab into the board, then use arrow keys to move between strings and frets. The mute control is immediately left of the open-string control. Home moves to the open string; End moves to fret 24. Enter or Space activates the focused button. Moving focus alone does not change the selection.
 
-The note-name switch hides unselected fret labels. Selected notes remain visible. The ♯ / ♭ switch changes enharmonic display (for example, C♯ and D♭); it does not change the pitch. Chord-aware notation such as E♯ or C♭ is outside v0.1.
+The note-name switch hides unselected fret labels. Selected notes remain visible. The ♯ / ♭ switch changes enharmonic display (for example, C♯ and D♭); it does not change the pitch. Fretboard labels use the chosen chromatic spelling. The analysis panel preserves the letter required by each chord interval: a major third above C♯ is E♯, even though the same pitch is labeled F on the fretboard.
 
 ## Project structure
 
@@ -50,14 +56,16 @@ The note-name switch hides unselected fret labels. Selected notes remain visible
 ChordLab/
 ├── index.html     # Semantic layout and initial Turkish content
 ├── style.css      # Design tokens, fretboard, responsive layout
+├── chords.js      # Pure recognition engine, chord templates, note spelling
 ├── script.js      # Music domain, translations, state, rendering, events
 ├── README.md
 ├── .gitignore
 └── tests/
-    └── music.test.cjs  # Dependency-free music-domain regression tests
+    ├── music.test.cjs  # Fretboard and preference regression tests
+    └── chords.test.cjs # Recognition, spelling, omissions, exhaustive invariants
 ```
 
-`script.js` has explicit sections rather than separate modules at this stage. This keeps the project easy to inspect and allows `index.html` to work without a server. The music-domain functions can later move into a dedicated module independently of the interface.
+`chords.js` separates recognition from the interface and exports the same implementation to Node tests. Both browser files use classic scripts so `index.html` still works without a server. `script.js` retains explicit sections for the smaller fretboard domain and UI; further modularization can follow future milestones.
 
 ## How the note calculation works
 
@@ -89,21 +97,53 @@ The selection array follows the on-screen order (string 1 through string 6):
 // null = muted; 0 = open; 1…24 = fret
 ```
 
-`getNote()` calculates an individual note. `withStringFret()` returns a new selection array without mutating the old one. `getSelectedNotes()` keeps all selected notes, including duplicate pitches. `getSelectionSummary()` sorts a copy by MIDI pitch to find the bass and deduplicates pitch classes for future chord analysis. These functions do not depend on the DOM.
+`getNote()` calculates an individual note. `withStringFret()` returns a new selection array without mutating the old one. `getSelectedNotes()` keeps all selected notes, including duplicate pitches. `getSelectionSummary()` sorts a copy by MIDI pitch to find the bass and deduplicates pitch classes for analysis. These functions do not depend on the DOM.
 
-For v0.2, chord recognition can consume this summary, compare pitch-class intervals against explicit chord templates, evaluate possible roots, and preserve the real bass for inversions and slash notation. It should return candidate names and reasons separately from rendering. No chord names are inferred in v0.1.
+## How chord recognition works
+
+1. **Normalize pitches.** `ChordAnalyzer.analyze()` accepts MIDI numbers or objects with a `midi` property. It validates input, finds the actual lowest MIDI pitch, and deduplicates pitch classes. Doublings remain available in the fretboard summary but do not change the chord's pitch-class set.
+2. **Try sounded roots.** Each selected pitch class is considered as a root. For each one, relative intervals are computed as `(pitchClass - root + 12) % 12`. For C–E–G and a C root, the result is `[0, 4, 7]`, matching the major template. For E–G–C with E in the bass, C is still a valid root: the name becomes **C/E**.
+3. **Match explicit templates.** Every selected pitch must be explained. A candidate must contain its root, defining third or suspension, any seventh in its template, and its named extension. Major/minor/diminished/augmented triads are complete; an ordinary third dyad is not guessed as a triad. A root-and-fifth dyad can be recognized as a power chord.
+4. **Allow documented omissions.** Selected seventh/ninth templates allow an omitted natural fifth. Elevenths additionally allow the ninth to be omitted; thirteenths additionally allow the ninth and eleventh. Altered fifths remain required. Missing degrees are listed in the panel and included in full alternative names, for example **C13(no5,no9,no11)** for C–E–B♭–A. A ninth without a seventh is handled by an `add9` template rather than inventing the seventh.
+5. **Check a separate slash bass.** The engine also tests the upper notes without the lowest pitch class. This is allowed only when that class occurs exclusively at the lowest MIDI pitch and a rooted upper chord remains. C–E–G over F♯ can therefore produce **C/F♯**. An out-of-chord F♯ repeated higher in the voicing cannot be silently discarded.
+6. **Rank and retain alternatives.** Candidates use `1000 - 40 × omittedCount - 200 × separateBass + 20 × rootInBass - templateToneCount`. Ties are resolved deterministically by root and template ID. This favors interpretations covering the whole set as chord tones, fewer omissions, a root in the bass, and simpler templates. It is an ordering heuristic, not a confidence percentage. C–E–G–A can describe **C6** or **Am7/C**; the bass and later musical context affect which is useful.
+7. **Spell and render.** The engine returns data, not HTML. Chord spelling preserves diatonic letter distance for each interval. The UI translates descriptions and lets the user inspect alternative roots without changing their selection.
+
+The interval and slash conventions were checked against *Music Theory for the 21st-Century Classroom*: [chord-symbol specifics](https://musictheory.pugetsound.edu/mt21c/ChordSymbolSpecifics.html), [inverted triads and slash chords](https://musictheory.pugetsound.edu/mt21c/InvertedTriads.html), and [jazz chord voicings](https://musictheory.pugetsound.edu/mt21c/JazzChordVoicings.html). The matching and ranking algorithm is our own implementation.
+
+### Supported families
+
+| Family | Examples of supported suffixes |
+| --- | --- |
+| Triads / suspended / power | major, `m`, `dim`, `aug`, `sus2`, `sus4`, `5` |
+| Sixth / added tones | `6`, `m6`, `add9`, `m(add9)`, `add11`, `m(add11)`, `6/9`, `m6/9` |
+| Seventh | `7`, `maj7`, `m7`, `m(maj7)`, `m7♭5`, `dim7`, `7♯5`, `maj7♯5`, `7sus2`, `7sus4` |
+| Ninth | `9`, `maj9`, `m9`, `m(maj9)`, `9sus4` |
+| Eleventh / thirteenth | `11`, `maj11`, `m11`, `13`, `maj13`, `m13` |
+| Other altered dominants | `7♭5`, `7♭9`, `7♯9`, `7♯11` |
+
+### Current limits
+
+- Results use pitches and the bass, not key, melody, or chord progression. Several interpretations may be equally valid; the first name is a suggestion.
+- The root must be played. Rootless jazz voicings, arbitrary omissions, polychords, and arbitrary alteration combinations are outside this release.
+- Pitch-class normalization ignores octave spacing for chord quality: an added second/ninth uses the conventional `add9` spelling, and `sus2` is distinguished by its missing third. Octaves still determine the actual bass.
+- Full thirteenth stacks contain seven pitch classes; a six-string guitar uses supported omissions. The engine itself can analyze more than six MIDI notes.
+- First/second/third inversion labels describe a third/fifth/seventh in the bass. A suspension, sixth, or extension in the bass is identified by its degree instead.
+- Some shapes will have no supported match. Single-pitch, interval, and unmatched states remain explicit rather than forcing a chord label.
 
 ## Validation
 
 With Node.js installed, run the automated regression suite from the project folder:
 
 ```sh
-node --test tests/music.test.cjs
+node --test tests/music.test.cjs tests/chords.test.cjs
 ```
 
-The ten tests cover all 150 playable positions (six strings × open plus 24 frets), octave boundaries, enharmonic equivalence, immutable selection updates, pitch-class deduplication, bass detection, invalid positions, and safe preference loading. They use Node's built-in test runner; the application itself does not require Node. The suite evaluates the production domain code before the DOM layer.
+The 22 tests cover the original 150 playable fretboard positions, safe preferences, all 40 chord templates in all 12 roots, required-tone rejection, every allowed omission combination, ambiguous roots, inversions, separate basses, and enharmonic spelling. An exhaustive sweep checks all 4,096 pitch-class sets: every returned candidate explains the input set and omits only permitted tones. This verifies consistency of the supported model, not universal correctness of every possible musical interpretation.
 
-Browser checks performed for this release cover selection / replacement / muting, the preset, open-all and clear, TR / EN switching, sharp / flat display, note-label visibility, preference restoration, keyboard navigation, and responsive layouts at 1440, 390, and 320 pixels. No browser automation framework is installed in the project.
+The tests use Node's built-in runner; the application itself does not require Node. The recognition suite loads the production engine directly. The fretboard suite evaluates its production domain code before the DOM layer.
+
+Browser regression checks cover selection / replacement / muting, presets, open-all and clear, TR / EN switching, sharp / flat display, alternative interpretations, note-label visibility, preference restoration, keyboard navigation, and responsive layouts at 1440, 390, and 320 pixels. These checks used a local HTTP preview. Direct `file://` navigation could not be automated because the browser tool permits only HTTP(S) URLs; direct-file launch remains a manual verification step. No browser automation framework is installed in the project.
 
 Useful regression checks when editing the project:
 
@@ -115,25 +155,29 @@ Useful regression checks when editing the project:
 - Bass detection uses the actual pitch even when a lower-numbered string is the lowest note.
 - Language and accidental changes preserve selections and work after reload; invalid or blocked storage falls back safely.
 - All six strings and fret 24 remain reachable on mobile and with the keyboard.
+- Em is recognized from the original example; C/E reports the first inversion, and C/F♯ reports a non-chord bass.
+- C13 explicitly lists missing 5, 9, and 11; Cdim7 shows B♭♭ as its diminished seventh.
+- Choosing C6/A as an alternative to Am7 changes interval roles while preserving the selected frets.
+- Emptying a selection clears the previous analysis; sparse or unsupported sets do not retain a stale chord name.
 
 ## Publish with GitHub Pages
 
 1. Create a public GitHub repository named `ChordLab`. If pushing this existing local repository, leave GitHub's initial README, license, and `.gitignore` options empty.
 2. Push the project files to its `main` branch. `index.html` must be at the repository root.
 3. In **Settings → Pages**, choose **Deploy from a branch**, then **main** and **/ (root)**, and save.
-4. After deployment, the project site will be at `https://YOUR_USERNAME.github.io/ChordLab/`.
+4. After deployment, this project's site will be at `https://mestrekon.github.io/ChordLab/`.
 
 All asset paths are relative, so the repository subpath works without configuration. See GitHub's official guides for [creating a Pages site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site) and [configuring a publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
-This release is prepared for publication; no GitHub repository or live deployment is created automatically.
+For the existing repository, push the new commits to `https://github.com/mestrekon/ChordLab.git`. A configured Pages source can then publish the updated static files. The local development workflow does not push changes automatically.
 
 ## Roadmap
 
 | Version | Milestone | Status |
 | --- | --- | --- |
 | v0.1 | Interactive guitar fretboard | Implemented |
-| v0.2 | Custom chord recognition, alternate names, intervals, inversions | Next |
-| v0.3 | Scale and mode finder | Planned |
+| v0.2 | Custom chord recognition, alternate names, intervals, inversions | Implemented |
+| v0.3 | Scale and mode finder | Next |
 | v0.4 | Chord progression analysis | Planned |
 | v0.5 | Alternate tunings | Planned |
 | v0.6 | Chord playback | Planned |
