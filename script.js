@@ -71,8 +71,8 @@ function getSelectionSummary(selection, accidental = "sharp") {
 // TRANSLATIONS — visible text, dynamic summaries, and accessible names live here.
 const translations = {
   tr: {
-    pageTitle: "ChordLab — Akorlar, gamlar ve modlar", skip: "Klavyeye geç", version: "Gamlar ve modlar",
-    eyebrow: "GİTAR ÇALIŞMA ALANI", title: "Her perde, yeni bir fikir.", intro: "Notaları seç. Kendi şekillerini oluştur. Klavyeyi keşfet.",
+    pageTitle: "ChordLab | Gitar Akor Bulucu, Gam ve Mod Analizi", skip: "Klavyeye geç", version: "Gamlar ve modlar",
+    eyebrow: "GİTAR ÇALIŞMA ALANI", title: "Her perde, yeni bir fikir.", intro: "24 perdeli gitar klavyesinde akorları bul; gamları, modları ve nota aralıklarını keşfet.",
     tuning: "STANDART AKORT", fretboard: "Gitar klavyesi", fretCount: "24 perde", showNotes: "Nota adları",
     accidentalLabel: "Nota yazımı", sharp: "Diyez", flat: "Bemol", boardRegion: "Gitar klavyesi, yatay kaydırılabilir",
     boardHint: "Bir perdeye tıkla. Açık tel için tel adına, susturmak için × işaretine dokun.",
@@ -115,8 +115,8 @@ const translations = {
     cleared: "Tüm teller susturuldu.", opened: "Tüm teller açık.", exampleLoaded: "Örnek şekil yüklendi.", updated: "Görünüm güncellendi."
   },
   en: {
-    pageTitle: "ChordLab — Chords, scales & modes", skip: "Skip to fretboard", version: "Scales & modes",
-    eyebrow: "GUITAR WORKSPACE", title: "Every fret, a new idea.", intro: "Pick your notes. Build your own shapes. Explore the fretboard.",
+    pageTitle: "ChordLab | Guitar Chord Finder, Scales & Modes", skip: "Skip to fretboard", version: "Scales & modes",
+    eyebrow: "GUITAR WORKSPACE", title: "Every fret, a new idea.", intro: "Find guitar chords on a 24-fret interactive fretboard. Explore scales, modes, notes, and intervals.",
     tuning: "STANDARD TUNING", fretboard: "Guitar fretboard", fretCount: "24 frets", showNotes: "Note names",
     accidentalLabel: "Note spelling", sharp: "Sharps", flat: "Flats", boardRegion: "Guitar fretboard, scroll horizontally",
     boardHint: "Pick a fret. Tap the string name for an open string, or × to mute it.",
