@@ -98,6 +98,8 @@ const translations = {
     modePitch: "Gam / mod notası · kalın halka tonik", noBoardScale: "Bir gam / mod seç veya klavyeden nota seçerek önerileri gör.",
     automaticMode: name => `Önerilen: ${name}`, pinnedMode: "Mod sabit. Yeşil halkaları izleyerek nota ve akor seçebilirsin.",
     selectSuggestedScale: "Bu modu seç", scaleSelected: "Seçildi",
+    searchModes: "Gam / mod ara", searchModesDialog: "Gam / mod ara ve seç", searchModesPlaceholder: "Örn. A harmonik, Dorian, F# minör",
+    searchModeCount: count => `${count} gam / mod`, noModeResults: "Sonuç bulunamadı. Başka bir ad veya tonik dene.",
     scaleEmpty: "Nota seç veya bir tonik/aile seçerek gamları keşfet.", selectedScale: "İNCELENEN GAM / MOD",
     scaleContext: "Uyum, tüm seçili seslerin bu koleksiyonda bulunmasıdır. Tek bir akor tonal merkezi kesin olarak belirlemez.",
     scaleResultsLabel: "Gam ve mod sonuçları", scaleCount: count => `${count} uyumlu`, scaleBrowseCount: count => `${count} koleksiyon`,
@@ -146,6 +148,8 @@ const translations = {
     modePitch: "Scale / mode note · thick ring is tonic", noBoardScale: "Choose a scale / mode, or select fretboard notes to see suggestions.",
     automaticMode: name => `Suggested: ${name}`, pinnedMode: "Mode pinned. Follow the green rings while selecting notes and chords.",
     selectSuggestedScale: "Select this mode", scaleSelected: "Selected",
+    searchModes: "Search scales / modes", searchModesDialog: "Search and select a scale / mode", searchModesPlaceholder: "E.g. A harmonic, Dorian, F# minor",
+    searchModeCount: count => `${count} scales / modes`, noModeResults: "No results. Try another name or tonic.",
     scaleEmpty: "Select notes, or choose a tonic/family to explore scales.", selectedScale: "SELECTED SCALE / MODE",
     scaleContext: "A match means every selected pitch belongs to the collection. A single chord does not establish a tonal centre.",
     scaleResultsLabel: "Scale and mode results", scaleCount: count => `${count} compatible`, scaleBrowseCount: count => `${count} collections`,
@@ -177,6 +181,7 @@ const state = {
   showNotes: true,
   analysisChoice: null,
   scaleRoot: "all", scaleFamily: "all", scaleChoice: null, pinnedScale: null, activeScale: null, showScale: false, showAllScales: false,
+  scaleMenuOpen: false, scaleQuery: "", scaleMenuIds: [], scaleMenuCursor: 0,
   focus: { stringIndex: 0, fret: 0 }
 };
 
@@ -212,7 +217,10 @@ const elements = {
   scaleNotes: document.querySelector("#scale-notes"), scaleOutside: document.querySelector("#scale-outside"), showScale: document.querySelector("#show-scale"),
   boardScale: document.querySelector("#board-scale-select"), boardShowScale: document.querySelector("#show-scale-board"),
   boardScaleStatus: document.querySelector("#board-scale-status"), modeRingLegend: document.querySelector("#mode-ring-legend"),
-  selectSuggestedScale: document.querySelector("#select-suggested-scale")
+  selectSuggestedScale: document.querySelector("#select-suggested-scale"),
+  scalePicker: document.querySelector(".board-scale-picker"), boardScaleValue: document.querySelector("#board-scale-value"),
+  scaleMenu: document.querySelector("#board-scale-menu"), scaleSearch: document.querySelector("#board-scale-search"),
+  scaleSearchStatus: document.querySelector("#board-scale-search-status"), scaleOptions: document.querySelector("#board-scale-options")
 };
 
 const exampleShapes = Object.freeze({
@@ -541,26 +549,17 @@ function updateScaleControls() {
   });
   elements.scaleFamily.replaceChildren(familyOptions);
   elements.scaleFamily.value = state.scaleFamily;
-  const boardOptions = document.createDocumentFragment();
-  const automatic = makeElement("option", "", t("automaticScale"));
-  automatic.value = "";
-  boardOptions.append(automatic);
-  for (let root = 0; root < 12; root++) {
-    const group = makeElement("optgroup");
-    group.label = ChordAnalyzer.getPitchName(root, state.accidental);
-    ScaleAnalyzer.scales.filter(scale => scale.root === root).forEach(scale => {
-      const option = makeElement("option", "", scaleName(scale));
-      option.value = scale.id;
-      group.append(option);
-    });
-    boardOptions.append(group);
-  }
-  elements.boardScale.replaceChildren(boardOptions);
+  elements.scaleSearch.placeholder = t("searchModesPlaceholder");
+  elements.scaleMenu.setAttribute("aria-label", t("searchModesDialog"));
+  elements.scaleOptions.setAttribute("aria-label", t("scaleResultsLabel"));
+  renderScaleMenu();
   updateBoardScaleControls();
 }
 
 function updateBoardScaleControls() {
   elements.boardScale.value = state.pinnedScale ?? "";
+  const pinned = ScaleAnalyzer.scales.find(scale => scale.id === state.pinnedScale);
+  elements.boardScaleValue.textContent = pinned ? scaleName(pinned) : t("automaticScale");
   [elements.showScale, elements.boardShowScale].forEach(input => {
     input.checked = state.showScale;
     input.disabled = !state.activeScale;
@@ -570,6 +569,84 @@ function updateBoardScaleControls() {
   elements.selectSuggestedScale.hidden = !state.activeScale;
   elements.selectSuggestedScale.disabled = Boolean(state.pinnedScale);
   elements.selectSuggestedScale.textContent = t(state.pinnedScale ? "scaleSelected" : "selectSuggestedScale");
+  if (state.scaleMenuOpen) positionScaleMenu();
+}
+
+function renderScaleMenu() {
+  const matches = ScaleAnalyzer.filterByName(state.scaleQuery).sort((a, b) => a.root - b.root);
+  const options = matches.map(scale => ({ id: scale.id, name: scaleName(scale) }));
+  if (!state.scaleQuery.trim()) options.unshift({ id: "", name: t("automaticScale") });
+  state.scaleMenuIds = options.map(option => option.id);
+  state.scaleMenuCursor = Math.min(Math.max(0, state.scaleMenuCursor), options.length - 1);
+  const fragment = document.createDocumentFragment();
+  options.forEach((option, index) => {
+    const button = makeElement("button", "scale-picker-option", option.name);
+    button.type = "button";
+    button.id = `scale-picker-option-${index}`;
+    button.dataset.scaleOption = option.id;
+    button.tabIndex = -1;
+    button.setAttribute("role", "option");
+    button.setAttribute("aria-selected", String(option.id === (state.pinnedScale ?? "")));
+    fragment.append(button);
+  });
+  elements.scaleOptions.replaceChildren(fragment);
+  elements.scaleSearchStatus.textContent = matches.length ? t("searchModeCount", matches.length) : t("noModeResults");
+  if (state.scaleMenuOpen) positionScaleMenu();
+  updateScaleMenuCursor();
+}
+
+function positionScaleMenu() {
+  const bounds = elements.scalePicker.getBoundingClientRect();
+  const height = window.visualViewport?.height ?? window.innerHeight;
+  const below = Math.max(0, height - bounds.bottom - 18);
+  const above = Math.max(0, bounds.top - 18);
+  const opensUp = below < 260 && above > below;
+  elements.scaleMenu.classList.toggle("opens-up", opensUp);
+  const controlsHeight = elements.scaleSearch.offsetHeight + elements.scaleSearchStatus.offsetHeight + 22;
+  elements.scaleOptions.style.maxHeight = `${Math.max(80, Math.min(290, (opensUp ? above : below) - controlsHeight))}px`;
+}
+
+function updateScaleMenuCursor(scroll = false) {
+  const options = elements.scaleOptions.querySelectorAll("[data-scale-option]");
+  options.forEach((option, index) => option.classList.toggle("is-active", index === state.scaleMenuCursor));
+  const active = options[state.scaleMenuCursor];
+  if (active && state.scaleMenuOpen) {
+    elements.scaleSearch.setAttribute("aria-activedescendant", active.id);
+    if (scroll) active.scrollIntoView({ block: "nearest" });
+  } else {
+    elements.scaleSearch.removeAttribute("aria-activedescendant");
+  }
+}
+
+function setScaleMenuOpen(open, restoreFocus = false) {
+  state.scaleMenuOpen = open;
+  elements.scaleMenu.hidden = !open;
+  elements.boardScale.setAttribute("aria-expanded", String(open));
+  elements.scaleSearch.setAttribute("aria-expanded", String(open));
+  if (open) {
+    state.scaleQuery = "";
+    elements.scaleSearch.value = "";
+    renderScaleMenu();
+    state.scaleMenuCursor = Math.max(0, state.scaleMenuIds.indexOf(state.pinnedScale ?? ""));
+    updateScaleMenuCursor(true);
+    elements.scaleSearch.focus({ preventScroll: true });
+  } else {
+    elements.scaleSearch.removeAttribute("aria-activedescendant");
+    if (restoreFocus) elements.boardScale.focus({ preventScroll: true });
+  }
+}
+
+function selectMenuScale(id) {
+  if (id) {
+    chooseScale(id);
+  } else {
+    state.pinnedScale = null;
+    state.scaleChoice = null;
+    state.analysisChoice = null;
+    updateSummary();
+    announce(t("updated"));
+  }
+  setScaleMenuOpen(false, true);
 }
 
 function chooseScale(id) {
@@ -694,16 +771,41 @@ elements.scaleResults.addEventListener("click", event => {
 elements.selectSuggestedScale.addEventListener("click", () => {
   if (state.activeScale && !state.pinnedScale) chooseScale(state.activeScale.id);
 });
-elements.boardScale.addEventListener("change", () => {
-  if (elements.boardScale.value) {
-    chooseScale(elements.boardScale.value);
-  } else {
-    state.pinnedScale = null;
-    state.scaleChoice = null;
-    state.analysisChoice = null;
-    updateSummary();
-    announce(t("updated"));
+elements.boardScale.addEventListener("click", () => setScaleMenuOpen(!state.scaleMenuOpen));
+elements.boardScale.addEventListener("keydown", event => {
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    setScaleMenuOpen(true);
   }
+});
+elements.scaleSearch.addEventListener("input", () => {
+  state.scaleQuery = elements.scaleSearch.value;
+  state.scaleMenuCursor = 0;
+  renderScaleMenu();
+});
+elements.scaleMenu.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    setScaleMenuOpen(false, true);
+  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    state.scaleMenuCursor = Math.max(0, Math.min(state.scaleMenuIds.length - 1, state.scaleMenuCursor + (event.key === "ArrowDown" ? 1 : -1)));
+    updateScaleMenuCursor(true);
+  } else if (event.key === "Enter" && event.target === elements.scaleSearch) {
+    event.preventDefault();
+    const id = state.scaleMenuIds[state.scaleMenuCursor];
+    if (id !== undefined) selectMenuScale(id);
+  }
+});
+elements.scaleOptions.addEventListener("click", event => {
+  const option = event.target.closest("[data-scale-option]");
+  if (option) selectMenuScale(option.dataset.scaleOption);
+});
+document.addEventListener("pointerdown", event => {
+  if (state.scaleMenuOpen && !elements.scalePicker.contains(event.target)) setScaleMenuOpen(false);
+});
+elements.scalePicker.addEventListener("focusout", event => {
+  if (state.scaleMenuOpen && event.relatedTarget && !elements.scalePicker.contains(event.relatedTarget)) setScaleMenuOpen(false);
 });
 [elements.scaleRoot, elements.scaleFamily].forEach(select => {
   select.addEventListener("change", () => {
@@ -737,6 +839,9 @@ elements.showNotes.addEventListener("change", () => {
   savePreferences(); updateBoard();
 });
 window.addEventListener("resize", updateBoard);
+window.visualViewport?.addEventListener("resize", () => {
+  if (state.scaleMenuOpen) positionScaleMenu();
+});
 
 buildFretboard();
 render();

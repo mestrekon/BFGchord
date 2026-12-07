@@ -5,6 +5,26 @@ const Chords = require('../chords.js');
 const find = (notes, id) => Scales.search(notes).matches.find(scale => scale.id === id);
 const screenshot = [67,59,58,54,47,40];
 
+test('name search handles Turkish, English, case, whitespace, and exact tonics', () => {
+  assert.deepEqual(Scales.filterByName('  A HARMONİK  ').map(scale=>scale.id), ['9:harmonicMinor']);
+  assert.deepEqual(Scales.filterByName('a harmonic').map(scale=>scale.id), ['9:harmonicMinor']);
+  assert.deepEqual(Scales.filterByName('A').map(scale=>scale.root), Array(28).fill(9));
+  assert.ok(Scales.filterByName('DORIAN').length > 12);
+  assert.ok(Scales.filterByName('pentatonik').every(scale=>scale.pattern.family==='pentatonic'));
+  assert.equal(Scales.filterByName(' \t ').length, 336);
+  assert.deepEqual(Scales.filterByName('no such mode'), []);
+});
+
+test('name search accepts ASCII and Unicode accidentals with enharmonic tonics', () => {
+  const ids = query => Scales.filterByName(query).map(scale=>scale.id);
+  assert.deepEqual(ids('F# minor'), ids('F♯ minör'));
+  assert.deepEqual(ids('F# minor'), ids('Gb minör'));
+  assert.deepEqual(ids('B♭ Dorian'), ['10:dorian','10:dorianFlat2','10:dorianSharp4']);
+  assert.deepEqual(ids('B♭ Dorian'), ids('Bb dorian'));
+  assert.deepEqual(ids('C♭ lydian'), ids('B lydian'));
+  assert.throws(()=>Scales.filterByName(null), TypeError);
+});
+
 test('28 patterns generate 336 immutable rooted scales with unique pitch classes', () => {
   assert.equal(Scales.patterns.length, 28);
   assert.equal(Scales.scales.length, 336);

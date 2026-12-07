@@ -92,7 +92,23 @@ const ScaleAnalyzer = (() => {
     };
   }
 
-  return Object.freeze({ search, patterns, scales, families });
+  function normalizeSearch(value) {
+    return value.replace(/[ıİ]/g, "i").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+      .replace(/♯/g, "#").replace(/♭/g, "b").trim();
+  }
+
+  function filterByName(query) {
+    if (typeof query !== "string") throw new TypeError("Expected a search string.");
+    const terms = normalizeSearch(query).split(/\s+/).filter(Boolean);
+    // A leading note is an exact tonic, so A does not also match A♯.
+    const rootToken = /^([a-g])([#b]?)$/.exec(terms[0] ?? "");
+    const root = rootToken ? mod12(({c:0,d:2,e:4,f:5,g:7,a:9,b:11})[rootToken[1]] + (rootToken[2] === "#" ? 1 : rootToken[2] === "b" ? -1 : 0)) : null;
+    if (rootToken) terms.shift();
+    return scales.filter(scale => (root === null || scale.root === root) && terms.every(term =>
+      normalizeSearch(`${scale.pattern.names.tr} ${scale.pattern.names.en}`).includes(term)));
+  }
+
+  return Object.freeze({ search, filterByName, patterns, scales, families });
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = ScaleAnalyzer;

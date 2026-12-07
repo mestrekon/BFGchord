@@ -6,7 +6,7 @@
 
 BFGchord is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; this release connects explainable chord recognition with scale and mode exploration.
 
-**Current release: v0.3.2 — Scales, modes, and contextual chord interpretations.** Known chords retain their template matches. Other collections can receive a compositional name based on a nearby chord, added intervals, and compatible modal context. This patch adds one-click selection beside the suggested mode. Static assets are versioned so returning visitors load the matching interface, styles, and scripts.
+**Current release: v0.3.3 — Scales, modes, and contextual chord interpretations.** Known chords retain their template matches. Other collections can receive a compositional name based on a nearby chord, added intervals, and compatible modal context. The fretboard mode menu now includes live search. Static assets are versioned so returning visitors load the matching interface, styles, and scripts.
 
 ## Features
 
@@ -54,6 +54,8 @@ Then visit `http://127.0.0.1:8000`. Python is only an optional development serve
 8. Filter by tonic or family. If no exact collection fits those filters, nearby collections list their outside pitches. Clear the notes and choose a tonic/family to browse scales independently.
 
 Click **Select this mode** beside the suggestion above the fretboard to pin that exact collection and enable its green rings without changing any selected frets. The button reads **Selected** while a mode is pinned; it is hidden when there is no suggestion.
+
+Open **Fretboard scale / mode** to search inside the menu. Names are matched in both Turkish and English regardless of interface language, ignoring case and Turkish accents. A leading note filters the exact tonic: `A harmonik`, `F# minor`, and `B♭ Dorian` are supported. Arrow keys navigate results, Enter selects, and Escape closes without changing the mode. Clearing the search restores all 336 collections and the automatic-suggestion option. Searching alone never changes selected notes or the pinned mode.
 
 A pinned mode stays in place while selecting, muting, or clearing notes. Its outside pitches are reported in the scale panel and selected outside notes appear peach on the board. Choose **Automatic · based on selected notes** above the board to return to changing suggestions. Changing the lower tonic/family filters also returns to automatic suggestions.
 
@@ -186,7 +188,7 @@ With Node.js installed, run the automated regression suite from the project fold
 node --test tests/music.test.cjs tests/chords.test.cjs tests/scales.test.cjs tests/context.test.cjs
 ```
 
-The 39 tests retain the original 150-position and 40-template regressions, and add scale families, parent relationships, all 336 rooted collections, known-chord precedence, contextual naming, and the exact screenshot fingering. Exhaustive sweeps over all 4,096 pitch-class sets check strict-candidate coverage, complete scale containment/outside reporting, and that every derived candidate explains all selected pitches without silently inventing tones. This verifies consistency of the supported model, not universal correctness of every musical interpretation.
+The 41 tests retain the original 150-position and 40-template regressions, and cover scale families, parent relationships, all 336 rooted collections, known-chord precedence, contextual naming, the exact screenshot fingering, and bilingual name search with exact and enharmonic tonics. Exhaustive sweeps over all 4,096 pitch-class sets check strict-candidate coverage, complete scale containment/outside reporting, and that every derived candidate explains all selected pitches without silently inventing tones. This verifies consistency of the supported model, not universal correctness of every musical interpretation.
 
 The tests use Node's built-in runner; the application itself does not require Node. The recognition suite loads the production engine directly. The fretboard suite evaluates its production domain code before the DOM layer.
 
@@ -209,6 +211,8 @@ Useful regression checks when editing the project:
 - The screenshot preset returns Em(add9,♯11), with Em(add9) as the base and E Dorian ♯4 as compatible context; its unplayed sixth and seventh are not added to the chord.
 - Filtering that example to major modes shows no exact collection and identifies outside notes in nearby results.
 - Selecting a mode or enabling its overlay preserves the selected frets; browsing without notes does not fabricate a chord.
+
+Search-menu browser checks cover live filtering, no results, clearing, mouse and keyboard selection, Escape and outside dismissal, automatic suggestions, quick selection, TR / EN labels, unchanged frets while searching, and menu bounds at 320 and 1440 pixels.
 
 ## Publish with GitHub Pages
 
