@@ -1,6 +1,6 @@
 "use strict";
 
-// ChordLab's dependency-free recognition engine. It accepts MIDI pitches (or
+// BFGchord's dependency-free recognition engine. It accepts MIDI pitches (or
 // objects with a midi property), and has no dependency on the fretboard or DOM.
 const ChordAnalyzer = (() => {
   const pitchNames = Object.freeze({

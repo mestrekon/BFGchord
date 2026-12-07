@@ -71,7 +71,7 @@ function getSelectionSummary(selection, accidental = "sharp") {
 // TRANSLATIONS — visible text, dynamic summaries, and accessible names live here.
 const translations = {
   tr: {
-    pageTitle: "ChordLab | Gitar Akor Bulucu, Gam ve Mod Analizi", skip: "Klavyeye geç", version: "Gamlar ve modlar",
+    pageTitle: "BFGchord | Gitar Akor Bulucu, Gam ve Mod Analizi", skip: "Klavyeye geç", version: "Gamlar ve modlar",
     eyebrow: "GİTAR ÇALIŞMA ALANI", title: "Her perde, yeni bir fikir.", intro: "24 perdeli gitar klavyesinde akorları bul; gamları, modları ve nota aralıklarını keşfet.",
     tuning: "STANDART AKORT", fretboard: "Gitar klavyesi", fretCount: "24 perde", showNotes: "Nota adları",
     accidentalLabel: "Nota yazımı", sharp: "Diyez", flat: "Bemol", boardRegion: "Gitar klavyesi, yatay kaydırılabilir",
@@ -115,7 +115,7 @@ const translations = {
     cleared: "Tüm teller susturuldu.", opened: "Tüm teller açık.", exampleLoaded: "Örnek şekil yüklendi.", updated: "Görünüm güncellendi."
   },
   en: {
-    pageTitle: "ChordLab | Guitar Chord Finder, Scales & Modes", skip: "Skip to fretboard", version: "Scales & modes",
+    pageTitle: "BFGchord | Guitar Chord Finder, Scales & Modes", skip: "Skip to fretboard", version: "Scales & modes",
     eyebrow: "GUITAR WORKSPACE", title: "Every fret, a new idea.", intro: "Find guitar chords on a 24-fret interactive fretboard. Explore scales, modes, notes, and intervals.",
     tuning: "STANDARD TUNING", fretboard: "Guitar fretboard", fretCount: "24 frets", showNotes: "Note names",
     accidentalLabel: "Note spelling", sharp: "Sharps", flat: "Flats", boardRegion: "Guitar fretboard, scroll horizontally",
@@ -174,7 +174,8 @@ const state = {
 
 // Preferences are optional. Opening via file:// or blocking storage must still work.
 try {
-  const saved = JSON.parse(localStorage.getItem("chordlab.preferences"));
+  // Preserve display preferences from the application's previous name.
+  const saved = JSON.parse(localStorage.getItem("bfgchord.preferences") ?? localStorage.getItem("chordlab.preferences"));
   if (saved?.language === "tr" || saved?.language === "en") state.language = saved.language;
   if (saved?.accidental === "sharp" || saved?.accidental === "flat") state.accidental = saved.accidental;
   if (typeof saved?.showNotes === "boolean") state.showNotes = saved.showNotes;
@@ -217,7 +218,7 @@ function t(key, ...args) {
 
 function savePreferences() {
   try {
-    localStorage.setItem("chordlab.preferences", JSON.stringify({ language: state.language, accidental: state.accidental, showNotes: state.showNotes, showScale: state.showScale }));
+    localStorage.setItem("bfgchord.preferences", JSON.stringify({ language: state.language, accidental: state.accidental, showNotes: state.showNotes, showScale: state.showScale }));
   } catch { /* A storage restriction does not affect the workspace. */ }
 }
 

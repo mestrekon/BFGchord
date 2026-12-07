@@ -1,10 +1,10 @@
-# ChordLab
+# BFGchord
 
 **An interactive guitar workspace for exploring notes, shapes, and music theory.**
 
-**Website:** [mestrekon.github.io/ChordLab](https://mestrekon.github.io/ChordLab/)
+**Website:** [mestrekon.github.io/BFGchord](https://mestrekon.github.io/BFGchord/)
 
-ChordLab is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; this release connects explainable chord recognition with scale and mode exploration.
+BFGchord is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; this release connects explainable chord recognition with scale and mode exploration.
 
 **Current release: v0.3 — Scales, modes, and contextual chord interpretations.** Known chords retain their template matches. Other collections can receive a compositional name based on a nearby chord, added intervals, and compatible modal context.
 
@@ -61,7 +61,7 @@ The note-name switch hides unselected fret labels. Selected notes remain visible
 ## Project structure
 
 ```text
-ChordLab/
+BFGchord/
 ├── index.html     # Semantic layout and initial Turkish content
 ├── style.css      # Design tokens, fretboard, responsive layout
 ├── chords.js      # Pure recognition engine, chord templates, note spelling
@@ -207,22 +207,22 @@ Useful regression checks when editing the project:
 
 ## Publish with GitHub Pages
 
-1. Create a public GitHub repository named `ChordLab`. If pushing this existing local repository, leave GitHub's initial README, license, and `.gitignore` options empty.
+1. Create a public GitHub repository named `BFGchord`. If pushing this existing local repository, leave GitHub's initial README, license, and `.gitignore` options empty.
 2. Push the project files to its `main` branch. `index.html` must be at the repository root.
 3. In **Settings → Pages**, choose **Deploy from a branch**, then **main** and **/ (root)**, and save.
-4. After deployment, this project's site will be at `https://mestrekon.github.io/ChordLab/`.
+4. After deployment, this project's site will be at `https://mestrekon.github.io/BFGchord/`.
 
 All asset paths are relative, so the repository subpath works without configuration. See GitHub's official guides for [creating a Pages site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site) and [configuring a publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
-For the existing repository, push the new commits to `https://github.com/mestrekon/ChordLab.git`. A configured Pages source can then publish the updated static files. The local development workflow does not push changes automatically.
+For the existing repository, push the new commits to `https://github.com/mestrekon/BFGchord.git`. A configured Pages source can then publish the updated static files. The local development workflow does not push changes automatically.
 
 ### Search visibility
 
 The page includes a descriptive title, description, canonical URL, social metadata, and WebApplication structured data. `sitemap.xml` lists the public application URL, and `.nojekyll` keeps this buildless application as plain static files.
 
-Public availability and search indexing are separate steps. Google can discover a public site without Search Console; inclusion and timing are not guaranteed. To request discovery and monitor indexing, add the URL-prefix property `https://mestrekon.github.io/ChordLab/` to Google Search Console, verify ownership using its supplied HTML file or tag, submit `sitemap.xml`, and inspect the homepage URL. See [Google's Search Console guide](https://developers.google.com/search/docs/monitor-debug/search-console-start).
+Public availability and search indexing are separate steps. Google can discover a public site without Search Console; inclusion and timing are not guaranteed. To request discovery and monitor indexing, add the URL-prefix property `https://mestrekon.github.io/BFGchord/` to Google Search Console, verify ownership using its supplied HTML file or tag, submit `sitemap.xml`, and inspect the homepage URL. See [Google's Search Console guide](https://developers.google.com/search/docs/monitor-debug/search-console-start).
 
-The site map lives under this project URL. No project-level `robots.txt` is provided because crawlers read that file at the origin root (`https://mestrekon.github.io/robots.txt`), not from `/ChordLab/robots.txt`.
+The site map lives under this project URL. No project-level `robots.txt` is provided because crawlers read that file at the origin root (`https://mestrekon.github.io/robots.txt`), not from `/BFGchord/robots.txt`.
 
 ## Roadmap
 

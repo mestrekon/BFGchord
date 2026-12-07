@@ -112,12 +112,18 @@ test('blocked, malformed, and unsupported saved preferences fall back safely', (
 });
 
 test('valid saved display preferences load without persisting musical selections', () => {
-  const preferenceContext = vm.createContext({localStorage:{getItem(){return JSON.stringify({language:'en', accidental:'flat', showNotes:false, showScale:true, selection:[1,2,3,4,5,6]});}}});
-  vm.runInContext(source.split('const elements =')[0], preferenceContext);
-  const result = plain(vm.runInContext('state', preferenceContext));
-  assert.equal(result.language, 'en');
-  assert.equal(result.accidental, 'flat');
-  assert.equal(result.showNotes, false);
-  assert.equal(result.showScale, true);
-  assert.deepEqual(result.selection, [null, null, null, null, null, null]);
+  const preferences = JSON.stringify({language:'en', accidental:'flat', showNotes:false, showScale:true, selection:[1,2,3,4,5,6]});
+  for (const stored of [
+    {'bfgchord.preferences':preferences, 'chordlab.preferences':JSON.stringify({language:'tr'})},
+    {'chordlab.preferences':preferences}
+  ]) {
+    const preferenceContext = vm.createContext({localStorage:{getItem(key){return stored[key] ?? null;}}});
+    vm.runInContext(source.split('const elements =')[0], preferenceContext);
+    const result = plain(vm.runInContext('state', preferenceContext));
+    assert.equal(result.language, 'en');
+    assert.equal(result.accidental, 'flat');
+    assert.equal(result.showNotes, false);
+    assert.equal(result.showScale, true);
+    assert.deepEqual(result.selection, [null, null, null, null, null, null]);
+  }
 });
