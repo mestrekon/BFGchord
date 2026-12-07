@@ -16,6 +16,7 @@ BFGchord is a personal learning and portfolio project built with HTML, CSS, and 
 - Recognition across 40 chord templates: major, minor, diminished, augmented, suspended, added-tone, sixth, seventh, ninth, eleventh, thirteenth, and selected altered dominant chords.
 - A second interpretation stage for unsupported combinations, with the comparison chord, matched base tones, added intervals, omissions, and supporting mode shown explicitly.
 - 28 scale/mode patterns in all 12 tonics: 336 rooted collections, with tonic/family filters, parent-scale relationships, interval formulas, and fretboard highlighting.
+- Bright green mode rings on the interactive fretboard, with thicker tonic rings, a board-level mode selector, and pinned modes that stay visible while building chords.
 - Separate exact-containment and nearby-scale results; outside pitches are identified explicitly.
 - Scale browsing without a note selection, plus a regression preset for `Em(add9,♯11)`.
 - Selectable alternative interpretations with root-relative notes and intervals.
@@ -49,8 +50,10 @@ Then visit `http://127.0.0.1:8000`. Python is only an optional development serve
 4. Use **Try a shape** to load the E-minor fingering `0 2 2 0 0 0` (low E to high E), or explore the examples below the analysis panel. Presets supply fingerings; the analyzer computes their names from the resulting pitches.
 5. Read the selected notes below the board, ordered from string 6 to string 1. The lowest note is computed by pitch, not by string position.
 6. Inspect the chord analysis. Select an alternative name to see how the same pitches take different roles. This changes the interpretation, not the selected frets. A new selection restores the highest-ranked interpretation.
-7. Inspect **Scale & mode finder**. Compatible results contain every selected pitch. Select a collection to see its notes, degrees, and parent scale; enable **Show scale on fretboard** for an overlay. Changing the mode does not change selected notes.
+7. Choose a collection from **Fretboard scale / mode** above the board or from **Scale & mode finder** below. This pins the mode and enables green rings around its notes on all 24 frets and open strings; tonic rings are thicker. Every fret remains clickable for chord selection, including notes outside the mode. The **Mode rings** switch hides or shows the rings without clearing notes. Rings remain visible when note labels are hidden.
 8. Filter by tonic or family. If no exact collection fits those filters, nearby collections list their outside pitches. Clear the notes and choose a tonic/family to browse scales independently.
+
+A pinned mode stays in place while selecting, muting, or clearing notes. Its outside pitches are reported in the scale panel and selected outside notes appear peach on the board. Choose **Automatic · based on selected notes** above the board to return to changing suggestions. Changing the lower tonic/family filters also returns to automatic suggestions.
 
 The board shows high E at the top and low E at the bottom. On narrow screens, scroll horizontally to reach the higher frets. String controls stay visible.
 
@@ -171,7 +174,7 @@ Three seven-note parent interval collections generate their modes by rotation: m
 
 Each of the 336 rooted collections has a 12-bit pitch-class mask. If `(scaleMask & selectionMask) === selectionMask`, every selected pitch belongs to that scale. Results prefer the current chord root or bass tonic, then sounded tonics and fewer unused scale notes; this is presentation order, not key detection. All containing collections remain available. A failed containment check lists the exact outside pitches among nearby results.
 
-Seven-note modal formulas preserve diatonic letter distance for note spelling. The scale panel distinguishes selected pitches from the collection's unplayed notes. A new fret selection ranks collections afresh; language and spelling changes preserve the chosen interpretation. The melodic-minor family uses the fixed ascending/jazz collection, not the classical descending natural-minor variant.
+Seven-note modal formulas preserve diatonic letter distance for note spelling. The scale panel distinguishes selected pitches from the collection's unplayed notes. In automatic mode, a new fret selection ranks collections afresh. Explicitly choosing a mode pins it until automatic suggestions or a new filter is selected; outside pitches are recomputed after each note change and do not count as compatible matches. Language and spelling changes preserve the chosen interpretation. The melodic-minor family uses the fixed ascending/jazz collection, not the classical descending natural-minor variant.
 
 ## Validation
 
@@ -185,7 +188,7 @@ The 39 tests retain the original 150-position and 40-template regressions, and a
 
 The tests use Node's built-in runner; the application itself does not require Node. The recognition suite loads the production engine directly. The fretboard suite evaluates its production domain code before the DOM layer.
 
-Browser regression checks cover the screenshot example, known-chord precedence, mode selection without changing notes, scale filters, nearby/outside reporting, browsing without notes, fretboard overlays, result expansion, TR / EN switching, preferences, keyboard navigation, and responsive layouts at 1440, 390, and 320 pixels. These checks use a local HTTP preview. Direct `file://` navigation cannot be automated because the browser tool permits only HTTP(S) URLs; direct-file launch remains a manual verification step. No browser automation framework is installed in the project.
+Browser regression checks cover the screenshot example, known-chord precedence, mode selection without changing notes, scale filters, nearby/outside reporting, browsing without notes, fretboard overlays, result expansion, TR / EN switching, preferences, keyboard navigation, and responsive layouts at 1440, 390, and 320 pixels. Mode-ring checks also cover pinned modes during note changes and clearing, click-through selection, synchronized visibility switches, rings with hidden note labels, and returning to automatic suggestions. These checks use a local HTTP preview. Direct `file://` navigation cannot be automated because the browser tool permits only HTTP(S) URLs; direct-file launch remains a manual verification step. No browser automation framework is installed in the project.
 
 Useful regression checks when editing the project:
 

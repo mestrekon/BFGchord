@@ -9,6 +9,7 @@
   --muted: #a2afa5;
   --accent: #c5ef8a;
   --accent-ink: #182710;
+  --mode-ring: #64ed77;
   --radius: 18px;
   --rail: 7rem;
   font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
@@ -62,6 +63,10 @@ h1 { font-size: clamp(1.85rem, 3vw, 2.65rem); line-height: 1.2; letter-spacing: 
 input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 .accidental-switch button { font-size: 1.125rem; min-width: 32px; min-height: 28px; }
 .board-instruction { color: var(--muted); font-size: .875rem; padding: 15px 26px 0; }
+.board-scale-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin: 17px 26px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 11px; background: #131d17; }
+.board-scale-picker { display: grid; gap: 6px; min-width: 0; font-size: .8125rem; color: var(--muted); }
+.board-scale-picker select { width: 310px; max-width: 100%; }
+.board-scale-status { flex: 1 1 210px; font-size: .8125rem; color: var(--muted); }
 .fretboard-scroll { overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-left: var(--rail); scrollbar-color: #546a53 #121b16; scrollbar-width: thin; padding: 0 0 8px; margin: 17px 20px 0; }
 .fretboard { min-width: calc(var(--rail) + 24 * 3rem); padding-bottom: 1px; }
 .fret-header, .string-row { display: grid; grid-template-columns: var(--rail) repeat(24, minmax(3rem, 1fr)); }
@@ -94,6 +99,7 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
 .selected-dot { background: var(--accent); }
 .open-dot { border: 1px solid var(--accent); }
+.mode-ring-dot { width: 12px; height: 12px; border: 2px solid var(--mode-ring); }
 .muted-symbol { font-size: 1rem; font-weight: 400; line-height: 1; }
 .scroll-hint { color: var(--accent); }
 .workspace-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 26px; border-top: 1px solid var(--line); background: #162019; }
@@ -163,8 +169,9 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 .scale-intro { margin-top: 12px; color: var(--muted); font-size: .9375rem; max-width: 65em; }
 .scale-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-top: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 .scale-controls > label:not(.scale-toggle) { display: grid; gap: 6px; font-size: .875rem; color: var(--muted); }
-.scale-controls select { appearance: none; min-height: 42px; width: 190px; max-width: 100%; border: 1px solid #455548; border-radius: 8px; background: #152019; color: var(--text); font: inherit; padding: 8px 36px 8px 12px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' fill='none' stroke='%23a2afa5' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
-.scale-controls select:focus-visible { outline: 2px solid #93d4bf; outline-offset: 3px; }
+.scale-controls select, .board-scale-picker select { appearance: none; min-height: 42px; max-width: 100%; border: 1px solid #455548; border-radius: 8px; background: #152019; color: var(--text); font: inherit; padding: 8px 36px 8px 12px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' fill='none' stroke='%23a2afa5' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+.scale-controls select { width: 190px; }
+.scale-controls select:focus-visible, .board-scale-picker select:focus-visible { outline: 2px solid var(--mode-ring); outline-offset: 3px; }
 .scale-toggle { margin-left: auto; }
 .scale-empty { padding: 28px 0 6px; font-size: .9375rem; color: var(--muted); }
 .scale-list-status { margin-top: 17px; font-size: .875rem; color: #ddc18c; }
@@ -191,11 +198,13 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 .scale-legend { display: flex; flex-wrap: wrap; gap: 17px; margin-top: 14px; font-size: .75rem; color: var(--muted); }
 .scale-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .scale-dot { background: #8bceba; }
-.fret-cell.in-scale { box-shadow: inset 0 -3px 0 #8bceba54; }
-.fret-cell.in-scale:not([aria-pressed="true"]) .fret-note { background: #19372c; color: #b7e8d3; }
-.fret-cell.scale-tonic:not([aria-pressed="true"]) .fret-note { outline: 1px solid #a7e0cc; outline-offset: 1px; }
-.open-control.in-scale:not([aria-pressed="true"]) { border-color: #71ac96; color: #afe0cb; }
+.open-control { position: relative; }
+/* Rings belong to the existing buttons; they never intercept fret clicks.
+   Explicit visibility keeps the ring visible when note names are hidden. */
+.fret-cell.in-scale .fret-note::after, .open-control.in-scale::after { content: ""; position: absolute; inset: -4px; border: 2px solid var(--mode-ring); border-radius: 50%; box-shadow: 0 0 7px #64ed771c; pointer-events: none; visibility: visible; }
+.fret-cell.scale-tonic .fret-note::after, .open-control.scale-tonic::after { border-width: 3px; }
 .fret-cell.outside-scale[aria-pressed="true"] .fret-note { background: #f2bf8f; }
+.open-control.outside-scale[aria-pressed="true"] { color: #f2bf8f; border-color: #f2bf8f; box-shadow: inset 0 0 0 1px #f2bf8f; }
 @media (max-width: 1000px) { .scale-workspace { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
   .scale-panel { margin-top: 16px; padding: 20px 18px; }
@@ -243,6 +252,10 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
   .section-heading { min-height: 32px; gap: 9px; }
   .display-controls { width: 100%; justify-content: space-between; }
   .board-instruction { padding: 9px 16px 0; font-size: .8125rem; }
+  .board-scale-controls { margin: 14px 16px 0; padding: 12px; gap: 8px 16px; }
+  .board-scale-picker { width: 100%; }
+  .board-scale-picker select { width: 100%; }
+  .board-scale-status { flex-basis: 100%; }
   .fretboard-scroll { margin-inline: 10px; }
   .board-caption { padding: 7px 16px 16px; flex-direction: column; gap: 10px; }
   .legend { gap: 15px; }

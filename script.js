@@ -94,6 +94,9 @@ const translations = {
     additionsLabel: degrees => `Eklenen aralıklar: ${degrees}`, modeSupport: name => `Uyumlu bağlam: ${name}`, noModeSupport: "Desteklenen gamlarda tam uyum yok; bu ad aralıklardan türetildi.",
     scaleEyebrow: "SESİN BAĞLAMINI KEŞFET", scaleTitle: "Gam ve mod bulucu", scaleIntro: "Seçtiğin sesleri içeren gamları bul. Bir mod seçerek notaları ve derecelerini klavyede incele.",
     scaleRoot: "Tonik", scaleFamily: "Aile", showScale: "Gamı klavyede göster", allRoots: "Tüm tonikler", allFamilies: "Tüm aileler",
+    boardScale: "Klavyedeki gam / mod", modeRings: "Mod halkaları", automaticScale: "Otomatik · seçili notalara göre",
+    modePitch: "Gam / mod notası · kalın halka tonik", noBoardScale: "Bir gam / mod seç veya klavyeden nota seçerek önerileri gör.",
+    automaticMode: name => `Önerilen: ${name}`, pinnedMode: "Mod sabit. Yeşil halkaları izleyerek nota ve akor seçebilirsin.",
     scaleEmpty: "Nota seç veya bir tonik/aile seçerek gamları keşfet.", selectedScale: "İNCELENEN GAM / MOD",
     scaleContext: "Uyum, tüm seçili seslerin bu koleksiyonda bulunmasıdır. Tek bir akor tonal merkezi kesin olarak belirlemez.",
     scaleResultsLabel: "Gam ve mod sonuçları", scaleCount: count => `${count} uyumlu`, scaleBrowseCount: count => `${count} koleksiyon`,
@@ -138,6 +141,9 @@ const translations = {
     additionsLabel: degrees => `Added intervals: ${degrees}`, modeSupport: name => `Compatible context: ${name}`, noModeSupport: "No supported scale contains every pitch; this name is derived from intervals.",
     scaleEyebrow: "EXPLORE THE CONTEXT", scaleTitle: "Scale & mode finder", scaleIntro: "Find scales containing your selected pitches. Choose a mode to explore its notes and degrees on the fretboard.",
     scaleRoot: "Tonic", scaleFamily: "Family", showScale: "Show scale on fretboard", allRoots: "All tonics", allFamilies: "All families",
+    boardScale: "Fretboard scale / mode", modeRings: "Mode rings", automaticScale: "Automatic · based on selected notes",
+    modePitch: "Scale / mode note · thick ring is tonic", noBoardScale: "Choose a scale / mode, or select fretboard notes to see suggestions.",
+    automaticMode: name => `Suggested: ${name}`, pinnedMode: "Mode pinned. Follow the green rings while selecting notes and chords.",
     scaleEmpty: "Select notes, or choose a tonic/family to explore scales.", selectedScale: "SELECTED SCALE / MODE",
     scaleContext: "A match means every selected pitch belongs to the collection. A single chord does not establish a tonal centre.",
     scaleResultsLabel: "Scale and mode results", scaleCount: count => `${count} compatible`, scaleBrowseCount: count => `${count} collections`,
@@ -168,7 +174,7 @@ const state = {
   accidental: "sharp",
   showNotes: true,
   analysisChoice: null,
-  scaleRoot: "all", scaleFamily: "all", scaleChoice: null, activeScale: null, showScale: false, showAllScales: false,
+  scaleRoot: "all", scaleFamily: "all", scaleChoice: null, pinnedScale: null, activeScale: null, showScale: false, showAllScales: false,
   focus: { stringIndex: 0, fret: 0 }
 };
 
@@ -201,7 +207,9 @@ const elements = {
   scaleStatus: document.querySelector("#scale-list-status"), scaleWorkspace: document.querySelector("#scale-workspace"),
   scaleResults: document.querySelector("#scale-results"), scaleMore: document.querySelector("#scale-more"),
   scaleName: document.querySelector("#scale-name"), scaleParent: document.querySelector("#scale-parent"),
-  scaleNotes: document.querySelector("#scale-notes"), scaleOutside: document.querySelector("#scale-outside"), showScale: document.querySelector("#show-scale")
+  scaleNotes: document.querySelector("#scale-notes"), scaleOutside: document.querySelector("#scale-outside"), showScale: document.querySelector("#show-scale"),
+  boardScale: document.querySelector("#board-scale-select"), boardShowScale: document.querySelector("#show-scale-board"),
+  boardScaleStatus: document.querySelector("#board-scale-status"), modeRingLegend: document.querySelector("#mode-ring-legend")
 };
 
 const exampleShapes = Object.freeze({
@@ -301,6 +309,7 @@ function updateBoard() {
   });
   // Only show a scrolling instruction where horizontal overflow actually exists.
   document.querySelector(".scroll-hint").hidden = elements.scroll.scrollWidth <= elements.scroll.clientWidth + 1;
+  updateBoardScaleControls();
 }
 
 function updateSummary() {
@@ -328,7 +337,7 @@ function updateSummary() {
   const scaleSearch = ScaleAnalyzer.search(summary.notes, { preferredRoot });
   updateScalePanel(summary, scaleSearch);
   updateAnalysis(summary, scaleSearch);
-  if (state.showScale) updateBoard();
+  updateBoard();
 }
 
 function updateAnalysis(summary, scaleSearch = ScaleAnalyzer.search(summary.notes, {preferredRoot:summary.bass?.pitchClass ?? null})) {
@@ -438,7 +447,16 @@ function updateScalePanel(summary, search) {
   } else if (!browsing && !results.length) {
     results = search.nearby.filter(filter).slice(0, 6);
   }
-  elements.scaleCount.textContent = t(browsing ? "scaleBrowseCount" : "scaleCount", exact.length);
+  // An explicitly chosen practice mode stays on the board as notes change.
+  // Recompute its outside pitches; never present an incompatible mode as a fit.
+  const pinned = ScaleAnalyzer.scales.find(scale => scale.id === state.pinnedScale);
+  if (pinned && !results.some(scale => scale.id === pinned.id)) {
+    results = [{ ...pinned,
+      outside: search.pitchClasses.filter(pitch => !pinned.pitchClasses.includes(pitch)),
+      extra: pinned.pitchClasses.filter(pitch => !search.pitchClasses.includes(pitch))
+    }, ...results];
+  }
+  elements.scaleCount.textContent = t(browsing ? "scaleBrowseCount" : "scaleCount", browsing ? results.length : exact.length);
   elements.scaleEmpty.hidden = results.length > 0;
   elements.scaleWorkspace.hidden = results.length === 0;
   elements.scaleStatus.hidden = results.length === 0 || (!browsing && exact.length > 0);
@@ -456,7 +474,7 @@ function updateScalePanel(summary, search) {
     elements.scaleMore.hidden = true;
     return;
   }
-  const chosen = results.find(scale => scale.id === state.scaleChoice) ?? results[0];
+  const chosen = results.find(scale => scale.id === state.pinnedScale) ?? results.find(scale => scale.id === state.scaleChoice) ?? results[0];
   state.scaleChoice = chosen.id;
   state.activeScale = chosen;
   const visible = state.showAllScales ? results : results.slice(0, 6);
@@ -520,7 +538,43 @@ function updateScaleControls() {
   });
   elements.scaleFamily.replaceChildren(familyOptions);
   elements.scaleFamily.value = state.scaleFamily;
-  elements.showScale.checked = state.showScale;
+  const boardOptions = document.createDocumentFragment();
+  const automatic = makeElement("option", "", t("automaticScale"));
+  automatic.value = "";
+  boardOptions.append(automatic);
+  for (let root = 0; root < 12; root++) {
+    const group = makeElement("optgroup");
+    group.label = ChordAnalyzer.getPitchName(root, state.accidental);
+    ScaleAnalyzer.scales.filter(scale => scale.root === root).forEach(scale => {
+      const option = makeElement("option", "", scaleName(scale));
+      option.value = scale.id;
+      group.append(option);
+    });
+    boardOptions.append(group);
+  }
+  elements.boardScale.replaceChildren(boardOptions);
+  updateBoardScaleControls();
+}
+
+function updateBoardScaleControls() {
+  elements.boardScale.value = state.pinnedScale ?? "";
+  [elements.showScale, elements.boardShowScale].forEach(input => {
+    input.checked = state.showScale;
+    input.disabled = !state.activeScale;
+  });
+  elements.modeRingLegend.hidden = !state.showScale || !state.activeScale;
+  elements.boardScaleStatus.textContent = !state.activeScale ? t("noBoardScale") : state.pinnedScale ? t("pinnedMode") : t("automaticMode", scaleName(state.activeScale));
+}
+
+function chooseScale(id) {
+  if (!ScaleAnalyzer.scales.some(scale => scale.id === id)) return;
+  state.pinnedScale = id;
+  state.scaleChoice = id;
+  state.analysisChoice = null;
+  state.showScale = true;
+  savePreferences();
+  updateSummary();
+  announce(t("updated"));
 }
 
 function updateLanguage() {
@@ -628,26 +682,36 @@ elements.alternatives.addEventListener("click", event => {
 elements.scaleResults.addEventListener("click", event => {
   const button = event.target.closest("button[data-scale]");
   if (!button) return;
-  state.scaleChoice = button.dataset.scale;
-  state.analysisChoice = null;
-  updateSummary();
-  updateBoard();
+  chooseScale(button.dataset.scale);
   elements.scaleResults.querySelector(`[data-scale="${state.scaleChoice}"]`).focus({preventScroll:true});
-  announce(t("updated"));
+});
+elements.boardScale.addEventListener("change", () => {
+  if (elements.boardScale.value) {
+    chooseScale(elements.boardScale.value);
+  } else {
+    state.pinnedScale = null;
+    state.scaleChoice = null;
+    state.analysisChoice = null;
+    updateSummary();
+    announce(t("updated"));
+  }
 });
 [elements.scaleRoot, elements.scaleFamily].forEach(select => {
   select.addEventListener("change", () => {
     state.scaleRoot = elements.scaleRoot.value;
     state.scaleFamily = elements.scaleFamily.value;
     state.scaleChoice = null;
+    state.pinnedScale = null;
     state.analysisChoice = null;
     state.showAllScales = false;
     updateSummary(); updateBoard(); announce(t("updated"));
   });
 });
-elements.showScale.addEventListener("change", () => {
-  state.showScale = elements.showScale.checked;
-  savePreferences(); updateBoard();
+[elements.showScale, elements.boardShowScale].forEach(input => {
+  input.addEventListener("change", () => {
+    state.showScale = input.checked;
+    savePreferences(); updateBoard();
+  });
 });
 elements.scaleMore.addEventListener("click", () => {
   state.showAllScales = !state.showAllScales;
