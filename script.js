@@ -71,7 +71,7 @@ function getSelectionSummary(selection, accidental = "sharp") {
 // TRANSLATIONS — visible text, dynamic summaries, and accessible names live here.
 const translations = {
   tr: {
-    pageTitle: "ChordLab — Gitar ve akor analizi", skip: "Klavyeye geç", version: "Akor analizi",
+    pageTitle: "ChordLab — Akorlar, gamlar ve modlar", skip: "Klavyeye geç", version: "Gamlar ve modlar",
     eyebrow: "GİTAR ÇALIŞMA ALANI", title: "Her perde, yeni bir fikir.", intro: "Notaları seç. Kendi şekillerini oluştur. Klavyeyi keşfet.",
     tuning: "STANDART AKORT", fretboard: "Gitar klavyesi", fretCount: "24 perde", showNotes: "Nota adları",
     accidentalLabel: "Nota yazımı", sharp: "Diyez", flat: "Bemol", boardRegion: "Gitar klavyesi, yatay kaydırılabilir",
@@ -89,6 +89,19 @@ const translations = {
     exactMatch: "Tam eşleşme", omittedMatch: "Eksik sesli", slashMatch: "Ayrı bas notası", rootPosition: "Kök durumda", inversion: number => `${number}. çevrim`,
     rootLabel: "Kök", bassLabel: "Bas", bassDegree: degree => `Basta ${degree}`, externalBass: "Akor dışı bas", omittedLabel: degrees => `Çalınmayan sesler: ${degrees}`, chooseChord: name => `${name} olarak incele`,
     chordAnnouncement: name => `Akor yorumu: ${name}.`,
+    modeDerived: "Mod destekli yorum", intervalDerived: "Türetilen yorum", addedTone: "Ek ses",
+    comparisonBase: (name, shared, total) => `Yakın kalıp: ${name} · ${shared}/${total} kalıp sesi çalınıyor.`,
+    additionsLabel: degrees => `Eklenen aralıklar: ${degrees}`, modeSupport: name => `Uyumlu bağlam: ${name}`, noModeSupport: "Desteklenen gamlarda tam uyum yok; bu ad aralıklardan türetildi.",
+    scaleEyebrow: "SESİN BAĞLAMINI KEŞFET", scaleTitle: "Gam ve mod bulucu", scaleIntro: "Seçtiğin sesleri içeren gamları bul. Bir mod seçerek notaları ve derecelerini klavyede incele.",
+    scaleRoot: "Tonik", scaleFamily: "Aile", showScale: "Gamı klavyede göster", allRoots: "Tüm tonikler", allFamilies: "Tüm aileler",
+    scaleEmpty: "Nota seç veya bir tonik/aile seçerek gamları keşfet.", selectedScale: "İNCELENEN GAM / MOD",
+    scaleContext: "Uyum, tüm seçili seslerin bu koleksiyonda bulunmasıdır. Tek bir akor tonal merkezi kesin olarak belirlemez.",
+    scaleResultsLabel: "Gam ve mod sonuçları", scaleCount: count => `${count} uyumlu`, scaleBrowseCount: count => `${count} koleksiyon`,
+    scaleFits: count => `${count} seçili sesin tümünü içeriyor`, scaleOutsideCount: count => `${count} ses dışarıda`,
+    scaleNear: "Bu filtrelerde tam uyum yok. Aşağıdakiler yakın koleksiyonlar; dışarıda kalan sesleri incele.", scaleBrowsing: "Keşif görünümü · Henüz nota seçilmedi.",
+    moreScales: count => `${count} sonucu daha göster`, lessScales: "Daha az göster", selectedPitch: "Seçtiğin ses", scalePitch: "Gamın diğer sesleri",
+    outsidePitches: notes => `Gam dışında: ${notes}`, scaleDegree: degree => `gam derecesi ${degree}`,
+    parentNames: {major:"Majör", melodicMinor:"Melodik minör", harmonicMinor:"Harmonik minör"}, parentScale: (root, name, number) => `${root} ${name} · ${number}. mod`,
     helpAnalysis: "Akorun kökü ve en pes notası farklı olabilir: C/E, basında E olan C majördür. Eksik sesler ayrıca belirtilir. Kökü çalınmayan akorlar tahmin edilmez; iki farklı ses genellikle bir aralık olarak gösterilir.",
     helpTitle: "Küçük bir klavye rehberi",
     helpStrings: "Üstte ince E (1. tel), altta kalın E (6. tel) bulunur. Her telde aynı anda tek nota seçilir. Seçili perdeye tekrar tıklamak teli susturur.",
@@ -102,7 +115,7 @@ const translations = {
     cleared: "Tüm teller susturuldu.", opened: "Tüm teller açık.", exampleLoaded: "Örnek şekil yüklendi.", updated: "Görünüm güncellendi."
   },
   en: {
-    pageTitle: "ChordLab — Guitar & chord analysis", skip: "Skip to fretboard", version: "Chord analysis",
+    pageTitle: "ChordLab — Chords, scales & modes", skip: "Skip to fretboard", version: "Scales & modes",
     eyebrow: "GUITAR WORKSPACE", title: "Every fret, a new idea.", intro: "Pick your notes. Build your own shapes. Explore the fretboard.",
     tuning: "STANDARD TUNING", fretboard: "Guitar fretboard", fretCount: "24 frets", showNotes: "Note names",
     accidentalLabel: "Note spelling", sharp: "Sharps", flat: "Flats", boardRegion: "Guitar fretboard, scroll horizontally",
@@ -120,6 +133,19 @@ const translations = {
     exactMatch: "Exact match", omittedMatch: "Omitted tones", slashMatch: "Separate bass", rootPosition: "Root position", inversion: number => `${['', '1st', '2nd', '3rd'][number]} inversion`,
     rootLabel: "Root", bassLabel: "Bass", bassDegree: degree => `${degree} in the bass`, externalBass: "Non-chord bass", omittedLabel: degrees => `Not played: ${degrees}`, chooseChord: name => `Explore as ${name}`,
     chordAnnouncement: name => `Chord interpretation: ${name}.`,
+    modeDerived: "Mode-supported", intervalDerived: "Derived interpretation", addedTone: "Added tone",
+    comparisonBase: (name, shared, total) => `Nearby template: ${name} · ${shared}/${total} template tones played.`,
+    additionsLabel: degrees => `Added intervals: ${degrees}`, modeSupport: name => `Compatible context: ${name}`, noModeSupport: "No supported scale contains every pitch; this name is derived from intervals.",
+    scaleEyebrow: "EXPLORE THE CONTEXT", scaleTitle: "Scale & mode finder", scaleIntro: "Find scales containing your selected pitches. Choose a mode to explore its notes and degrees on the fretboard.",
+    scaleRoot: "Tonic", scaleFamily: "Family", showScale: "Show scale on fretboard", allRoots: "All tonics", allFamilies: "All families",
+    scaleEmpty: "Select notes, or choose a tonic/family to explore scales.", selectedScale: "SELECTED SCALE / MODE",
+    scaleContext: "A match means every selected pitch belongs to the collection. A single chord does not establish a tonal centre.",
+    scaleResultsLabel: "Scale and mode results", scaleCount: count => `${count} compatible`, scaleBrowseCount: count => `${count} collections`,
+    scaleFits: count => `Contains all ${count} selected pitches`, scaleOutsideCount: count => `${count} outside pitches`,
+    scaleNear: "No exact fit with these filters. These are nearby collections; inspect the outside pitches.", scaleBrowsing: "Explore view · No notes selected yet.",
+    moreScales: count => `Show ${count} more results`, lessScales: "Show fewer", selectedPitch: "Selected pitch", scalePitch: "Other scale pitches",
+    outsidePitches: notes => `Outside the scale: ${notes}`, scaleDegree: degree => `scale degree ${degree}`,
+    parentNames: {major:"Major", melodicMinor:"Melodic minor", harmonicMinor:"Harmonic minor"}, parentScale: (root, name, number) => `${root} ${name} · Mode ${number}`,
     helpAnalysis: "The root and lowest note can differ: C/E is C major with E in the bass. Omitted tones are listed explicitly. Rootless chords are not inferred; two different pitches usually display an interval.",
     helpTitle: "A little fretboard guide",
     helpStrings: "High E (string 1) is at the top, low E (string 6) at the bottom. Select one note per string. Pick a selected fret again to mute that string.",
@@ -142,6 +168,7 @@ const state = {
   accidental: "sharp",
   showNotes: true,
   analysisChoice: null,
+  scaleRoot: "all", scaleFamily: "all", scaleChoice: null, activeScale: null, showScale: false, showAllScales: false,
   focus: { stringIndex: 0, fret: 0 }
 };
 
@@ -151,6 +178,7 @@ try {
   if (saved?.language === "tr" || saved?.language === "en") state.language = saved.language;
   if (saved?.accidental === "sharp" || saved?.accidental === "flat") state.accidental = saved.accidental;
   if (typeof saved?.showNotes === "boolean") state.showNotes = saved.showNotes;
+  if (typeof saved?.showScale === "boolean") state.showScale = saved.showScale;
 } catch { /* Missing, blocked, or malformed storage: use the defaults. */ }
 
 const elements = {
@@ -164,13 +192,22 @@ const elements = {
   chordName: document.querySelector("#chord-name"), chordQuality: document.querySelector("#chord-quality"),
   chordPosition: document.querySelector("#chord-position"), matchBadge: document.querySelector("#match-badge"),
   chordTones: document.querySelector("#chord-tones"), omittedTones: document.querySelector("#omitted-tones"),
-  alternatives: document.querySelector("#chord-alternatives"), alternativesSection: document.querySelector("#alternatives-section")
+  alternatives: document.querySelector("#chord-alternatives"), alternativesSection: document.querySelector("#alternatives-section"),
+  derivation: document.querySelector("#derivation-info"), comparisonBase: document.querySelector("#comparison-base"),
+  addedTones: document.querySelector("#added-tones"), modeSupport: document.querySelector("#mode-support"),
+  scaleRoot: document.querySelector("#scale-root-filter"), scaleFamily: document.querySelector("#scale-family-filter"),
+  scaleCount: document.querySelector("#scale-count"), scaleEmpty: document.querySelector("#scale-empty"),
+  scaleStatus: document.querySelector("#scale-list-status"), scaleWorkspace: document.querySelector("#scale-workspace"),
+  scaleResults: document.querySelector("#scale-results"), scaleMore: document.querySelector("#scale-more"),
+  scaleName: document.querySelector("#scale-name"), scaleParent: document.querySelector("#scale-parent"),
+  scaleNotes: document.querySelector("#scale-notes"), scaleOutside: document.querySelector("#scale-outside"), showScale: document.querySelector("#show-scale")
 };
 
 const exampleShapes = Object.freeze({
   em: [0, 0, 0, 2, 2, 0], c: [0, 1, 0, 2, 3, null], am7: [0, 1, 0, 2, 0, null],
   cmaj7: [0, 0, 0, 2, 3, null], cOverE: [0, 1, 0, 2, 3, 0],
-  c13: [5, 5, 3, 2, 3, null], cOverSharpF: [0, 1, 0, null, null, 2], cdim7: [2, 1, 2, 1, 3, null]
+  c13: [5, 5, 3, 2, 3, null], cOverSharpF: [0, 1, 0, null, null, 2], cdim7: [2, 1, 2, 1, 3, null],
+  emSharp11: [3, 0, 3, 4, 2, 0]
 });
 
 function t(key, ...args) {
@@ -180,7 +217,7 @@ function t(key, ...args) {
 
 function savePreferences() {
   try {
-    localStorage.setItem("chordlab.preferences", JSON.stringify({ language: state.language, accidental: state.accidental, showNotes: state.showNotes }));
+    localStorage.setItem("chordlab.preferences", JSON.stringify({ language: state.language, accidental: state.accidental, showNotes: state.showNotes, showScale: state.showScale }));
   } catch { /* A storage restriction does not affect the workspace. */ }
 }
 
@@ -249,8 +286,14 @@ function updateBoard() {
     const { stringIndex, fret } = readPosition(button);
     const number = Guitar.strings[stringIndex].number;
     const note = getNote(stringIndex, fret, state.accidental);
+    const scale = state.showScale ? state.activeScale : null;
+    const scaleIndex = note && scale ? scale.pitchClasses.indexOf(note.pitchClass) : -1;
+    button.classList.toggle("in-scale", scaleIndex >= 0);
+    button.classList.toggle("scale-tonic", Boolean(note && scale && note.pitchClass === scale.root));
+    button.classList.toggle("outside-scale", Boolean(note && scale && state.selection[stringIndex] === fret && scaleIndex < 0));
     button.setAttribute("aria-pressed", String(state.selection[stringIndex] === fret));
     button.setAttribute("aria-label", fret === null ? t("muteString", number) : fret === 0 ? t("openString", number, note.label) : t("fretLabel", number, fret, note.label));
+    if (scaleIndex >= 0) button.setAttribute("aria-label", `${button.getAttribute("aria-label")}, ${t("scaleDegree", scale.pattern.tones[scaleIndex].symbol)}`);
     button.title = button.getAttribute("aria-label");
     if (fret !== null && fret > 0) button.firstElementChild.textContent = note.name;
     button.tabIndex = stringIndex === state.focus.stringIndex && fret === state.focus.fret ? 0 : -1;
@@ -279,11 +322,16 @@ function updateSummary() {
   elements.selectedNotes.replaceChildren(fragment);
   elements.pitches.textContent = summary.pitchClasses.length ? summary.pitchClasses.map(pitch => Guitar.noteNames[state.accidental][pitch]).join(" · ") : "—";
   elements.bass.textContent = summary.bass?.label ?? "—";
-  updateAnalysis(summary);
+  const strict = ChordAnalyzer.analyze(summary.notes);
+  const preferredRoot = strict.candidates[0]?.root ?? summary.bass?.pitchClass ?? null;
+  const scaleSearch = ScaleAnalyzer.search(summary.notes, { preferredRoot });
+  updateScalePanel(summary, scaleSearch);
+  updateAnalysis(summary, scaleSearch);
+  if (state.showScale) updateBoard();
 }
 
-function updateAnalysis(summary) {
-  const analysis = ChordAnalyzer.analyze(summary.notes);
+function updateAnalysis(summary, scaleSearch = ScaleAnalyzer.search(summary.notes, {preferredRoot:summary.bass?.pitchClass ?? null})) {
+  const analysis = ChordAnalyzer.analyzeWithContext(summary.notes, scaleSearch.matches, state.scaleChoice);
   const matched = analysis.status === "matched";
   elements.analysisEmpty.hidden = matched;
   elements.analysisContent.hidden = !matched;
@@ -296,6 +344,10 @@ function updateAnalysis(summary) {
     elements.chordPosition.textContent = "";
     elements.omittedTones.textContent = "";
     elements.omittedTones.hidden = true;
+    elements.derivation.hidden = true;
+    elements.comparisonBase.textContent = "";
+    elements.addedTones.textContent = "";
+    elements.modeSupport.textContent = "";
     elements.chordTones.replaceChildren();
     elements.alternatives.replaceChildren();
     elements.alternativesSection.hidden = true;
@@ -323,7 +375,15 @@ function updateAnalysis(summary) {
   state.analysisChoice = candidate.id;
   elements.chordName.textContent = ChordAnalyzer.formatName(candidate, state.accidental, false);
   elements.chordQuality.textContent = candidate.template.names[state.language];
-  elements.matchBadge.textContent = t(candidate.externalBass ? "slashMatch" : candidate.omitted.length ? "omittedMatch" : "exactMatch");
+  elements.matchBadge.textContent = t(candidate.method === "derived" ? candidate.contextId ? "modeDerived" : "intervalDerived" : candidate.externalBass ? "slashMatch" : candidate.omitted.length ? "omittedMatch" : "exactMatch");
+  elements.matchBadge.classList.toggle("is-derived", candidate.method === "derived");
+  elements.derivation.hidden = candidate.method !== "derived";
+  if (candidate.method === "derived") {
+    elements.comparisonBase.textContent = t("comparisonBase", ChordAnalyzer.formatBaseName(candidate, state.accidental), candidate.comparison.shared, candidate.comparison.total);
+    elements.addedTones.textContent = t("additionsLabel", candidate.additions.map(tone => tone.symbol).join(", "));
+    const context = scaleSearch.matches.find(scale => scale.id === candidate.contextId);
+    elements.modeSupport.textContent = context ? t("modeSupport", scaleName(context)) : t("noModeSupport");
+  }
   const root = ChordAnalyzer.getPitchName(candidate.root, state.accidental);
   const position = candidate.externalBass ? t("externalBass") : candidate.inversion === 0 ? t("rootPosition") : candidate.inversion !== null ? t("inversion", candidate.inversion) : t("bassDegree", candidate.bassTone.symbol);
   elements.chordPosition.textContent = `${t("rootLabel")}: ${root} · ${t("bassLabel")}: ${summary.bass.label} · ${position}`;
@@ -332,7 +392,10 @@ function updateAnalysis(summary) {
   const tones = document.createDocumentFragment();
   ChordAnalyzer.getChordTones(candidate, state.accidental).forEach(tone => {
     const item = makeElement("li", "chord-tone");
+    const isAdded = candidate.additions?.some(added => added.semitones === tone.semitones && added.degree === tone.degree);
+    item.classList.toggle("is-added", Boolean(isAdded));
     item.append(makeElement("span", "tone-note", tone.name), makeElement("span", "tone-degree", tone.symbol));
+    if (isAdded) item.append(makeElement("span", "tone-role", t("addedTone")));
     item.title = tone.names[state.language];
     item.setAttribute("aria-label", `${tone.name}: ${tone.names[state.language]} (${tone.symbol})`);
     tones.append(item);
@@ -359,6 +422,106 @@ function updateAnalysis(summary) {
   elements.alternativesSection.hidden = analysis.candidates.length < 2;
 }
 
+function scaleName(scale) {
+  return `${ChordAnalyzer.getPitchName(scale.root, state.accidental)} ${scale.pattern.names[state.language]}`;
+}
+
+function updateScalePanel(summary, search) {
+  const browsing = summary.notes.length === 0;
+  const filter = scale => (state.scaleRoot === "all" || scale.root === Number(state.scaleRoot)) && (state.scaleFamily === "all" || scale.pattern.family === state.scaleFamily);
+  let exact = search.matches.filter(filter);
+  let results = exact;
+  if (browsing && (state.scaleRoot !== "all" || state.scaleFamily !== "all")) {
+    results = ScaleAnalyzer.scales.filter(filter).map(scale => ({...scale, outside:[], extra:[...scale.pitchClasses]}));
+    exact = results;
+  } else if (!browsing && !results.length) {
+    results = search.nearby.filter(filter).slice(0, 6);
+  }
+  elements.scaleCount.textContent = t(browsing ? "scaleBrowseCount" : "scaleCount", exact.length);
+  elements.scaleEmpty.hidden = results.length > 0;
+  elements.scaleWorkspace.hidden = results.length === 0;
+  elements.scaleStatus.hidden = results.length === 0 || (!browsing && exact.length > 0);
+  elements.scaleStatus.textContent = browsing ? t("scaleBrowsing") : exact.length ? "" : t("scaleNear");
+  elements.scaleResults.setAttribute("aria-label", t("scaleResultsLabel"));
+  if (!results.length) {
+    state.activeScale = null;
+    state.scaleChoice = null;
+    elements.scaleResults.replaceChildren();
+    elements.scaleNotes.replaceChildren();
+    elements.scaleName.textContent = "";
+    elements.scaleParent.textContent = "";
+    elements.scaleOutside.textContent = "";
+    elements.scaleOutside.hidden = true;
+    elements.scaleMore.hidden = true;
+    return;
+  }
+  const chosen = results.find(scale => scale.id === state.scaleChoice) ?? results[0];
+  state.scaleChoice = chosen.id;
+  state.activeScale = chosen;
+  const visible = state.showAllScales ? results : results.slice(0, 6);
+  // Keep the active interpretation visible after a display preference change.
+  if (!visible.some(scale => scale.id === chosen.id)) {
+    visible.unshift(chosen);
+    visible.pop();
+  }
+  const fragment = document.createDocumentFragment();
+  visible.forEach(scale => {
+    const button = makeElement("button", "scale-result");
+    button.type = "button";
+    button.dataset.scale = scale.id;
+    button.setAttribute("aria-pressed", String(scale.id === chosen.id));
+    button.append(makeElement("span", "scale-result-name", scaleName(scale)));
+    button.append(makeElement("span", "scale-result-meta", browsing ? ScaleAnalyzer.families[scale.pattern.family][state.language] : scale.outside.length ? t("scaleOutsideCount", scale.outside.length) : t("scaleFits", search.pitchClasses.length)));
+    button.classList.toggle("is-nearby", scale.outside.length > 0);
+    fragment.append(button);
+  });
+  elements.scaleResults.replaceChildren(fragment);
+  elements.scaleMore.hidden = results.length <= 6;
+  elements.scaleMore.textContent = state.showAllScales ? t("lessScales") : t("moreScales", results.length - visible.length);
+  elements.scaleName.textContent = scaleName(chosen);
+  elements.scaleParent.textContent = chosen.pattern.modeIndex === null ? ScaleAnalyzer.families[chosen.pattern.family][state.language] : t("parentScale", ChordAnalyzer.getPitchName(chosen.parentRoot, state.accidental), t("parentNames")[chosen.pattern.family], chosen.pattern.modeIndex + 1);
+  const notes = document.createDocumentFragment();
+  const rootName = ChordAnalyzer.getPitchName(chosen.root, state.accidental);
+  chosen.pattern.tones.forEach((tone, index) => {
+    const pitchClass = chosen.pitchClasses[index];
+    const noteName = ChordAnalyzer.spellTone(rootName, tone.degree, pitchClass);
+    const item = makeElement("li", "scale-note");
+    item.classList.toggle("is-selected", search.pitchClasses.includes(pitchClass));
+    item.append(makeElement("span", "tone-note", noteName), makeElement("span", "tone-degree", tone.symbol));
+    item.setAttribute("aria-label", `${noteName}, ${t("scaleDegree", tone.symbol)}`);
+    notes.append(item);
+  });
+  elements.scaleNotes.replaceChildren(notes);
+  elements.scaleOutside.hidden = chosen.outside.length === 0;
+  elements.scaleOutside.textContent = chosen.outside.length ? t("outsidePitches", chosen.outside.map(pitch => ChordAnalyzer.getPitchName(pitch, state.accidental)).join(" · ")) : "";
+}
+
+function updateScaleControls() {
+  const rootOptions = document.createDocumentFragment();
+  const anyRoot = makeElement("option", "", t("allRoots"));
+  anyRoot.value = "all";
+  rootOptions.append(anyRoot);
+  for (let root = 0; root < 12; root++) {
+    const option = makeElement("option", "", ChordAnalyzer.getPitchName(root, state.accidental));
+    option.value = String(root);
+    rootOptions.append(option);
+  }
+  elements.scaleRoot.replaceChildren(rootOptions);
+  elements.scaleRoot.value = state.scaleRoot;
+  const familyOptions = document.createDocumentFragment();
+  const anyFamily = makeElement("option", "", t("allFamilies"));
+  anyFamily.value = "all";
+  familyOptions.append(anyFamily);
+  Object.entries(ScaleAnalyzer.families).forEach(([key, names]) => {
+    const option = makeElement("option", "", names[state.language]);
+    option.value = key;
+    familyOptions.append(option);
+  });
+  elements.scaleFamily.replaceChildren(familyOptions);
+  elements.scaleFamily.value = state.scaleFamily;
+  elements.showScale.checked = state.showScale;
+}
+
 function updateLanguage() {
   document.documentElement.lang = state.language;
   document.title = t("pageTitle");
@@ -372,6 +535,7 @@ function updateLanguage() {
   elements.scroll.setAttribute("aria-label", t("boardRegion"));
   elements.selectedNotes.setAttribute("aria-label", t("yourNotes"));
   elements.showNotes.checked = state.showNotes;
+  updateScaleControls();
 }
 
 function render() {
@@ -390,6 +554,8 @@ function announce(message) {
 function setSelection(selection, message) {
   state.selection = [...selection];
   state.analysisChoice = null;
+  state.scaleChoice = null;
+  state.showAllScales = false;
   updateBoard();
   updateSummary();
   announce(message);
@@ -402,6 +568,8 @@ elements.board.addEventListener("click", event => {
   const nextFret = fret !== null && state.selection[stringIndex] === fret ? null : fret;
   state.selection = withStringFret(state.selection, stringIndex, nextFret);
   state.analysisChoice = null;
+  state.scaleChoice = null;
+  state.showAllScales = false;
   state.focus = { stringIndex, fret };
   updateBoard();
   updateSummary();
@@ -455,6 +623,34 @@ elements.alternatives.addEventListener("click", event => {
   // Re-rendering must keep the selected interpretation reachable by keyboard.
   elements.alternatives.querySelector(`[data-candidate="${state.analysisChoice}"]`).focus({ preventScroll: true });
   announce(t("updated"));
+});
+elements.scaleResults.addEventListener("click", event => {
+  const button = event.target.closest("button[data-scale]");
+  if (!button) return;
+  state.scaleChoice = button.dataset.scale;
+  state.analysisChoice = null;
+  updateSummary();
+  updateBoard();
+  elements.scaleResults.querySelector(`[data-scale="${state.scaleChoice}"]`).focus({preventScroll:true});
+  announce(t("updated"));
+});
+[elements.scaleRoot, elements.scaleFamily].forEach(select => {
+  select.addEventListener("change", () => {
+    state.scaleRoot = elements.scaleRoot.value;
+    state.scaleFamily = elements.scaleFamily.value;
+    state.scaleChoice = null;
+    state.analysisChoice = null;
+    state.showAllScales = false;
+    updateSummary(); updateBoard(); announce(t("updated"));
+  });
+});
+elements.showScale.addEventListener("change", () => {
+  state.showScale = elements.showScale.checked;
+  savePreferences(); updateBoard();
+});
+elements.scaleMore.addEventListener("click", () => {
+  state.showAllScales = !state.showAllScales;
+  updateSummary();
 });
 document.querySelectorAll("[data-language]").forEach(button => {
   button.addEventListener("click", () => { state.language = button.dataset.language; savePreferences(); render(); announce(t("updated")); });

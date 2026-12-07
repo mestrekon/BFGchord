@@ -4,11 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101714">
-  <meta name="description" content="ChordLab: a 24-fret guitar workspace with custom chord recognition, alternative names, intervals, and slash chords. Built with vanilla JavaScript.">
+  <meta name="description" content="ChordLab: interactive guitar, custom chord recognition, mode-supported chord interpretations, and a scale and mode finder. Built with vanilla JavaScript.">
   <title>ChordLab — Gitar çalışma alanı</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c5ef8a'/%3E%3Cpath d='M20 12v40m12-40v40m12-40v40M12 24h40M12 40h40' stroke='%23101714' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23101714'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./style.css">
   <script src="./chords.js" defer></script>
+  <script src="./scales.js" defer></script>
   <script src="./script.js" defer></script>
 </head>
 <body>
@@ -18,7 +19,7 @@
       <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="11" fill="currentColor"/><path d="M13 8v24m7-24v24m7-24v24M8 15h24M8 25h24" stroke="#101714" stroke-width="1.5"/><circle cx="20" cy="20" r="4" fill="#101714"/></svg>
       <span>Chord<span class="brand-light">Lab</span><span class="brand-period">.</span></span>
     </a>
-    <div class="header-meta"><span class="version">v0.2 <span data-i18n="version">Akor analizi</span></span>
+    <div class="header-meta"><span class="version">v0.3 <span data-i18n="version">Gamlar ve modlar</span></span>
       <div class="segmented language-switch" role="group" aria-label="Dil / Language">
         <button type="button" data-language="tr" aria-pressed="true" lang="tr">TR</button>
         <button type="button" data-language="en" aria-pressed="false" lang="en">EN</button>
@@ -68,14 +69,27 @@
           <div class="chord-heading"><p class="chord-symbol" id="chord-name"></p><p class="chord-quality" id="chord-quality"></p></div>
           <p class="chord-position" id="chord-position"></p>
           <p class="omitted-tones" id="omitted-tones" hidden></p>
+          <div class="derivation-info" id="derivation-info" hidden><p id="comparison-base"></p><p id="added-tones"></p><p id="mode-support"></p></div>
           <p class="small-label interval-heading" data-i18n="intervalTitle">KÖKE GÖRE NOTALAR VE ARALIKLAR</p>
           <ul class="chord-tones" id="chord-tones"></ul>
           <p class="analysis-context" data-i18n="contextHint">Aynı sesler birden fazla akoru anlatabilir. Sonuç, seçtiğin notalara dayanır.</p>
           <div class="alternatives-section" id="alternatives-section" hidden><p class="small-label" data-i18n="alternativesTitle">OLASI ADLAR · İNCELEMEK İÇİN SEÇ</p><div class="chord-alternatives" id="chord-alternatives" role="group" aria-label="Olası akor adları"></div></div>
         </div>
-        <div class="analysis-examples"><span data-i18n="examplesTitle">Keşfet:</span><button type="button" data-example="c">C</button><button type="button" data-example="am7">Am7</button><button type="button" data-example="cmaj7">Cmaj7</button><button type="button" data-example="cOverE">C/E</button><button type="button" data-example="c13">C13</button><button type="button" data-example="cOverSharpF">C/F♯</button><button type="button" data-example="cdim7">Cdim7</button></div>
+        <div class="analysis-examples"><span data-i18n="examplesTitle">Keşfet:</span><button type="button" data-example="c">C</button><button type="button" data-example="am7">Am7</button><button type="button" data-example="cmaj7">Cmaj7</button><button type="button" data-example="cOverE">C/E</button><button type="button" data-example="c13">C13</button><button type="button" data-example="cOverSharpF">C/F♯</button><button type="button" data-example="cdim7">Cdim7</button><button type="button" data-example="emSharp11">Em(add9,♯11)</button></div>
       </section>
     </div>
+
+    <section class="scale-panel panel" aria-labelledby="scale-title">
+      <div class="result-heading"><div><p class="eyebrow" data-i18n="scaleEyebrow">SESİN BAĞLAMINI KEŞFET</p><h2 id="scale-title" data-i18n="scaleTitle">Gam ve mod bulucu</h2></div><span class="count-badge" id="scale-count">0 uyumlu</span></div>
+      <p class="scale-intro" data-i18n="scaleIntro">Seçtiğin sesleri içeren gamları bul. Bir mod seçerek notaları ve derecelerini klavyede incele.</p>
+      <div class="scale-controls"><label><span data-i18n="scaleRoot">Tonik</span><select id="scale-root-filter"></select></label><label><span data-i18n="scaleFamily">Aile</span><select id="scale-family-filter"></select></label><label class="checkbox-label scale-toggle"><input id="show-scale" type="checkbox"><span data-i18n="showScale">Gamı klavyede göster</span></label></div>
+      <p class="scale-empty" id="scale-empty" data-i18n="scaleEmpty">Nota seç veya bir tonik/aile seçerek gamları keşfet.</p>
+      <p class="scale-list-status" id="scale-list-status" hidden></p>
+      <div class="scale-workspace" id="scale-workspace" hidden>
+        <div><div class="scale-results" id="scale-results" role="group" aria-label="Gam ve mod sonuçları"></div><button type="button" class="button button-quiet scale-more" id="scale-more" hidden></button></div>
+        <div class="scale-detail"><p class="small-label" data-i18n="selectedScale">İNCELENEN GAM / MOD</p><h3 id="scale-name"></h3><p class="scale-parent" id="scale-parent"></p><ul class="scale-notes" id="scale-notes"></ul><p class="scale-outside" id="scale-outside" hidden></p><p class="scale-context" data-i18n="scaleContext">Uyum, tüm seçili seslerin bu koleksiyonda bulunmasıdır. Tek bir akor tonal merkezi kesin olarak belirlemez.</p><div class="scale-legend"><span><i class="legend-dot selected-dot"></i><span data-i18n="selectedPitch">Seçtiğin ses</span></span><span><i class="legend-dot scale-dot"></i><span data-i18n="scalePitch">Gamın diğer sesleri</span></span></div></div>
+      </div>
+    </section>
 
     <details class="help panel"><summary><span data-i18n="helpTitle">Küçük bir klavye rehberi</span><span class="details-plus" aria-hidden="true">+</span></summary><div class="help-content"><p data-i18n="helpStrings">Üstte ince E (1. tel), altta kalın E (6. tel) bulunur. Her telde aynı anda tek nota seçilir. Seçili perdeye tekrar tıklamak teli susturur.</p><p data-i18n="helpFrets">0 açık teldir. 12 ve 24. perdeler bir ve iki oktav yükseltir. ♯ / ♭ nota yazımını değiştirir. Akor paneli aralığa uygun harfleri kullanır: C♯ majörde E♯, Cdim7 içinde B♭♭ görülebilir.</p><p id="keyboard-help" data-i18n="helpKeyboard">Klavye: Tab ile alana gir, yön tuşlarıyla perdeler arasında ilerle, Home / End ile telin başına / sonuna git. Enter veya Space ile seç.</p><p data-i18n="helpAnalysis">Akorun kökü ve en pes notası farklı olabilir: C/E, basında E olan C majördür. Eksik sesler ayrıca belirtilir. Kökü çalınmayan akorlar tahmin edilmez; iki farklı ses genellikle bir aralık olarak gösterilir.</p></div></details>
   </main>

@@ -98,7 +98,7 @@ test('blocked, malformed, and unsupported saved preferences fall back safely', (
   for (const localStorage of [
     { getItem() { throw new Error('Storage blocked'); } },
     { getItem() { return '{invalid JSON'; } },
-    { getItem() { return JSON.stringify({language:'xx', accidental:'other', showNotes:0}); } }
+    { getItem() { return JSON.stringify({language:'xx', accidental:'other', showNotes:0, showScale:'yes'}); } }
   ]) {
     const preferenceContext = vm.createContext({ localStorage });
     vm.runInContext(prefix, preferenceContext);
@@ -106,16 +106,18 @@ test('blocked, malformed, and unsupported saved preferences fall back safely', (
     assert.equal(result.language, 'tr');
     assert.equal(result.accidental, 'sharp');
     assert.equal(result.showNotes, true);
+    assert.equal(result.showScale, false);
     assert.deepEqual(result.selection, [null, null, null, null, null, null]);
   }
 });
 
 test('valid saved display preferences load without persisting musical selections', () => {
-  const preferenceContext = vm.createContext({localStorage:{getItem(){return JSON.stringify({language:'en', accidental:'flat', showNotes:false, selection:[1,2,3,4,5,6]});}}});
+  const preferenceContext = vm.createContext({localStorage:{getItem(){return JSON.stringify({language:'en', accidental:'flat', showNotes:false, showScale:true, selection:[1,2,3,4,5,6]});}}});
   vm.runInContext(source.split('const elements =')[0], preferenceContext);
   const result = plain(vm.runInContext('state', preferenceContext));
   assert.equal(result.language, 'en');
   assert.equal(result.accidental, 'flat');
   assert.equal(result.showNotes, false);
+  assert.equal(result.showScale, true);
   assert.deepEqual(result.selection, [null, null, null, null, null, null]);
 });
