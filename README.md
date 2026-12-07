@@ -2,9 +2,9 @@
 
 **An interactive guitar workspace for exploring notes, shapes, and music theory.**
 
-ChordLab is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; this release adds an explainable chord-recognition engine to the interactive fretboard.
+ChordLab is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; this release connects explainable chord recognition with scale and mode exploration.
 
-**Current release: v0.2 — Custom chord recognition.** Recognition uses explicit interval templates and deterministic ranking, implemented in this repository.
+**Current release: v0.3 — Scales, modes, and contextual chord interpretations.** Known chords retain their template matches. Other collections can receive a compositional name based on a nearby chord, added intervals, and compatible modal context.
 
 ## Features
 
@@ -12,18 +12,22 @@ ChordLab is a personal learning and portfolio project built with HTML, CSS, and 
 - One selected note per string, including open and muted strings.
 - Live note names, octave numbers, unique pitch classes, and the lowest selected pitch.
 - Recognition across 40 chord templates: major, minor, diminished, augmented, suspended, added-tone, sixth, seventh, ninth, eleventh, thirteenth, and selected altered dominant chords.
+- A second interpretation stage for unsupported combinations, with the comparison chord, matched base tones, added intervals, omissions, and supporting mode shown explicitly.
+- 28 scale/mode patterns in all 12 tonics: 336 rooted collections, with tonic/family filters, parent-scale relationships, interval formulas, and fretboard highlighting.
+- Separate exact-containment and nearby-scale results; outside pitches are identified explicitly.
+- Scale browsing without a note selection, plus a regression preset for `Em(add9,♯11)`.
 - Selectable alternative interpretations with root-relative notes and intervals.
 - Inversions and slash chords, including a separate non-chord bass.
 - Explicit omitted-tone labels for supported guitar voicings.
 - Chord-aware spelling, including E♯ in C♯ major and B♭♭ in Cdim7.
 - Sharp / flat display, with note-name visibility controls.
-- Example shapes for Em, C, Am7, Cmaj7, C/E, C13, C/F♯, and Cdim7; open-all and clear actions.
+- Example shapes for Em, C, Am7, Cmaj7, C/E, C13, C/F♯, Cdim7, and Em(add9,♯11); open-all and clear actions.
 - Turkish and English interfaces, including accessible control labels.
 - Responsive dark interface with a horizontally scrollable fretboard and sticky string controls.
 - Keyboard navigation, visible focus indicators, screen-reader announcements, and reduced-motion support.
 - No frameworks, runtime dependencies, build step, backend, or database.
 
-All music processing takes place in the browser. Only display preferences (language, accidentals, note-name visibility) are saved in local storage. Selections reset when the page reloads. The app continues working when storage is unavailable.
+All music processing takes place in the browser. Only display preferences (language, accidentals, note-name visibility, scale-overlay visibility) are saved in local storage. Selections and scale filters reset when the page reloads. The app continues working when storage is unavailable.
 
 ## Run locally
 
@@ -43,6 +47,8 @@ Then visit `http://127.0.0.1:8000`. Python is only an optional development serve
 4. Use **Try a shape** to load the E-minor fingering `0 2 2 0 0 0` (low E to high E), or explore the examples below the analysis panel. Presets supply fingerings; the analyzer computes their names from the resulting pitches.
 5. Read the selected notes below the board, ordered from string 6 to string 1. The lowest note is computed by pitch, not by string position.
 6. Inspect the chord analysis. Select an alternative name to see how the same pitches take different roles. This changes the interpretation, not the selected frets. A new selection restores the highest-ranked interpretation.
+7. Inspect **Scale & mode finder**. Compatible results contain every selected pitch. Select a collection to see its notes, degrees, and parent scale; enable **Show scale on fretboard** for an overlay. Changing the mode does not change selected notes.
+8. Filter by tonic or family. If no exact collection fits those filters, nearby collections list their outside pitches. Clear the notes and choose a tonic/family to browse scales independently.
 
 The board shows high E at the top and low E at the bottom. On narrow screens, scroll horizontally to reach the higher frets. String controls stay visible.
 
@@ -57,15 +63,18 @@ ChordLab/
 ├── index.html     # Semantic layout and initial Turkish content
 ├── style.css      # Design tokens, fretboard, responsive layout
 ├── chords.js      # Pure recognition engine, chord templates, note spelling
+├── scales.js      # Scale families, rotations, pitch-set containment search
 ├── script.js      # Music domain, translations, state, rendering, events
 ├── README.md
 ├── .gitignore
 └── tests/
     ├── music.test.cjs  # Fretboard and preference regression tests
-    └── chords.test.cjs # Recognition, spelling, omissions, exhaustive invariants
+    ├── chords.test.cjs # Recognition, spelling, omissions, exhaustive invariants
+    ├── scales.test.cjs # Modes, parent scales, exhaustive containment checks
+    └── context.test.cjs # Composed chord names and screenshot regression
 ```
 
-`chords.js` separates recognition from the interface and exports the same implementation to Node tests. Both browser files use classic scripts so `index.html` still works without a server. `script.js` retains explicit sections for the smaller fretboard domain and UI; further modularization can follow future milestones.
+`chords.js` and `scales.js` separate the music engines from the interface and export the same implementations to Node tests. `scales.js` is independent of the chord engine; compatible collections are passed as data into contextual chord analysis. Browser files use classic scripts so no bundler or server is required. `script.js` retains sections for the smaller fretboard domain and UI.
 
 ## How the note calculation works
 
@@ -99,7 +108,7 @@ The selection array follows the on-screen order (string 1 through string 6):
 
 `getNote()` calculates an individual note. `withStringFret()` returns a new selection array without mutating the old one. `getSelectedNotes()` keeps all selected notes, including duplicate pitches. `getSelectionSummary()` sorts a copy by MIDI pitch to find the bass and deduplicates pitch classes for analysis. These functions do not depend on the DOM.
 
-## How chord recognition works
+## How exact chord recognition works
 
 1. **Normalize pitches.** `ChordAnalyzer.analyze()` accepts MIDI numbers or objects with a `midi` property. It validates input, finds the actual lowest MIDI pitch, and deduplicates pitch classes. Doublings remain available in the fretboard summary but do not change the chord's pitch-class set.
 2. **Try sounded roots.** Each selected pitch class is considered as a root. For each one, relative intervals are computed as `(pitchClass - root + 12) % 12`. For C–E–G and a C root, the result is `[0, 4, 7]`, matching the major template. For E–G–C with E in the bass, C is still a valid root: the name becomes **C/E**.
@@ -125,25 +134,56 @@ The interval and slash conventions were checked against *Music Theory for the 21
 ### Current limits
 
 - Results use pitches and the bass, not key, melody, or chord progression. Several interpretations may be equally valid; the first name is a suggestion.
-- The root must be played. Rootless jazz voicings, arbitrary omissions, polychords, and arbitrary alteration combinations are outside this release.
+- The root must be played. Rootless jazz voicings and polychords are outside this release. The 40 templates cover specific combinations; the contextual stage can compose additional names, which are labeled as interpretations.
 - Pitch-class normalization ignores octave spacing for chord quality: an added second/ninth uses the conventional `add9` spelling, and `sus2` is distinguished by its missing third. Octaves still determine the actual bass.
 - Full thirteenth stacks contain seven pitch classes; a six-string guitar uses supported omissions. The engine itself can analyze more than six MIDI notes.
 - First/second/third inversion labels describe a third/fifth/seventh in the bass. A suspension, sixth, or extension in the bass is identified by its degree instead.
-- Some shapes will have no supported match. Single-pitch, interval, and unmatched states remain explicit rather than forcing a chord label.
+- Some collections have no admissible comparison base. Single-pitch, interval, and unmatched states remain explicit. A derived name describes the selected intervals; it is not proof that a musician would prefer that name in a progression.
+
+## How contextual chord interpretation works
+
+`ChordAnalyzer.analyze()` retains strict template recognition. `analyzeWithContext()` returns that result unchanged whenever it is matched, empty, single-pitch, or an ordinary dyad. Only an unmatched collection enters the second stage:
+
+1. Compare each sounded root against the existing chord templates. Keep its root and defining tones; only a natural fifth may be missing from a comparison base. Reject suspension/power bases when a third is present and diminished/augmented bases when a natural fifth contradicts that quality.
+2. Account for every extra selected pitch with an explicit interval. A tritone over a chord with a natural fifth is a ♯11. A compatible mode rooted on the candidate can help identify an altered fifth when the natural fifth is absent. Added-sixth/thirteenth roles depend on the presence of a seventh.
+3. Compose a name from the base and additions, retaining any omitted fifth in the full label. An `add9` base plus ♯11 is combined into `m(add9,♯11)` rather than nested duplicate additions.
+4. Rank by shared base tones, fewer additions/omissions, bass-root agreement, and compatible rooted context. The score is `12 × shared - 12 × added - 24 × omitted + 30 × rootInBass + contextBonus - baseToneCount`, where contextBonus is 6 for a compatible same-root collection, 2 for another containing collection, plus 8 when the explicitly chosen compatible scale has that root. Deduplicate names and retain up to eight alternatives.
+5. Render derived results with a distinct badge and show their evidence. A chosen incompatible scale is excluded from chord support. When no supported scale contains all notes, any compositional result is labeled as interval-derived with no modal support.
+
+For example, the fingering `0 2 4 3 0 3` (low E to high E) selects **E–B–F♯–A♯–B–G**. The distinct pitches are E–G–B–F♯–A♯. The nearby **Em(add9)** base explains E–G–B–F♯; A♯ is **♯11** above E, so the composed interpretation is **Em(add9,♯11)**. It does not contain a seventh and must not be mislabeled **Em(maj9)**, which would require D♯ instead of A♯.
+
+All those pitches occur in **E Dorian ♯4** (E–F♯–G–A♯–B–C♯–D), the fourth mode of B harmonic minor. The mode supplies compatible context; it does not add its unplayed C♯ or D to the chord. See the [E Dorian ♯4 notes and parent-scale relationship](https://www.fachords.com/guitar-scale/dorian-sharp-4/e/).
+
+## How scale and mode search works
+
+Three seven-note parent interval collections generate their modes by rotation: major `[0,2,4,5,7,9,11]`, ascending/jazz melodic minor `[0,2,3,5,7,9,11]`, and harmonic minor `[0,2,3,5,7,8,11]`. For mode index `i`, subtract the parent's `i`th interval and wrap modulo 12. The parent tonic is `(modeRoot - parentOffset + 12) % 12`.
+
+| Family | Patterns |
+| --- | --- |
+| Major | Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian, Locrian |
+| Melodic minor | Melodic minor, Dorian ♭2, Lydian augmented, Lydian dominant, Mixolydian ♭6, Locrian ♮2, Altered |
+| Harmonic minor | Harmonic minor, Locrian ♮6, Ionian ♯5, Dorian ♯4, Phrygian dominant, Lydian ♯2, Ultralocrian |
+| Pentatonic | Major and minor pentatonic |
+| Blues | Major and minor blues |
+| Symmetrical | Whole tone, diminished half–whole, diminished whole–half |
+
+Each of the 336 rooted collections has a 12-bit pitch-class mask. If `(scaleMask & selectionMask) === selectionMask`, every selected pitch belongs to that scale. Results prefer the current chord root or bass tonic, then sounded tonics and fewer unused scale notes; this is presentation order, not key detection. All containing collections remain available. A failed containment check lists the exact outside pitches among nearby results.
+
+Seven-note modal formulas preserve diatonic letter distance for note spelling. The scale panel distinguishes selected pitches from the collection's unplayed notes. A new fret selection ranks collections afresh; language and spelling changes preserve the chosen interpretation. The melodic-minor family uses the fixed ascending/jazz collection, not the classical descending natural-minor variant.
 
 ## Validation
 
 With Node.js installed, run the automated regression suite from the project folder:
 
 ```sh
-node --test tests/music.test.cjs tests/chords.test.cjs
+node --test tests/music.test.cjs tests/chords.test.cjs tests/scales.test.cjs tests/context.test.cjs
 ```
 
-The 22 tests cover the original 150 playable fretboard positions, safe preferences, all 40 chord templates in all 12 roots, required-tone rejection, every allowed omission combination, ambiguous roots, inversions, separate basses, and enharmonic spelling. An exhaustive sweep checks all 4,096 pitch-class sets: every returned candidate explains the input set and omits only permitted tones. This verifies consistency of the supported model, not universal correctness of every possible musical interpretation.
+The 39 tests retain the original 150-position and 40-template regressions, and add scale families, parent relationships, all 336 rooted collections, known-chord precedence, contextual naming, and the exact screenshot fingering. Exhaustive sweeps over all 4,096 pitch-class sets check strict-candidate coverage, complete scale containment/outside reporting, and that every derived candidate explains all selected pitches without silently inventing tones. This verifies consistency of the supported model, not universal correctness of every musical interpretation.
 
 The tests use Node's built-in runner; the application itself does not require Node. The recognition suite loads the production engine directly. The fretboard suite evaluates its production domain code before the DOM layer.
 
-Browser regression checks cover selection / replacement / muting, presets, open-all and clear, TR / EN switching, sharp / flat display, alternative interpretations, note-label visibility, preference restoration, keyboard navigation, and responsive layouts at 1440, 390, and 320 pixels. These checks used a local HTTP preview. Direct `file://` navigation could not be automated because the browser tool permits only HTTP(S) URLs; direct-file launch remains a manual verification step. No browser automation framework is installed in the project.
+Browser regression checks cover the screenshot example, known-chord precedence, mode selection without changing notes, scale filters, nearby/outside reporting, browsing without notes, fretboard overlays, result expansion, TR / EN switching, preferences, keyboard navigation, and responsive layouts at 1440, 390, and 320 pixels. These checks use a local HTTP preview. Direct `file://` navigation cannot be automated because the browser tool permits only HTTP(S) URLs; direct-file launch remains a manual verification step. No browser automation framework is installed in the project.
 
 Useful regression checks when editing the project:
 
@@ -159,6 +199,9 @@ Useful regression checks when editing the project:
 - C13 explicitly lists missing 5, 9, and 11; Cdim7 shows B♭♭ as its diminished seventh.
 - Choosing C6/A as an alternative to Am7 changes interval roles while preserving the selected frets.
 - Emptying a selection clears the previous analysis; sparse or unsupported sets do not retain a stale chord name.
+- The screenshot preset returns Em(add9,♯11), with Em(add9) as the base and E Dorian ♯4 as compatible context; its unplayed sixth and seventh are not added to the chord.
+- Filtering that example to major modes shows no exact collection and identifies outside notes in nearby results.
+- Selecting a mode or enabling its overlay preserves the selected frets; browsing without notes does not fabricate a chord.
 
 ## Publish with GitHub Pages
 
@@ -177,8 +220,8 @@ For the existing repository, push the new commits to `https://github.com/mestrek
 | --- | --- | --- |
 | v0.1 | Interactive guitar fretboard | Implemented |
 | v0.2 | Custom chord recognition, alternate names, intervals, inversions | Implemented |
-| v0.3 | Scale and mode finder | Next |
-| v0.4 | Chord progression analysis | Planned |
+| v0.3 | Scale/mode finder and contextual chord interpretations | Implemented |
+| v0.4 | Chord progression analysis | Next |
 | v0.5 | Alternate tunings | Planned |
 | v0.6 | Chord playback | Planned |
 | v0.7 | Microphone / connected guitar input | Research |
