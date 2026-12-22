@@ -187,6 +187,11 @@ const ChordAnalyzer = (() => {
     const exact = analyze(input);
     // A scale must never replace an already supported chord or invent pitches.
     if (exact.status !== "unmatched") return exact;
+    const expanded = deriveInterpretations(exact, modes, preferredScaleId);
+    return { ...expanded, candidates: expanded.candidates.slice(0, 8) };
+  }
+
+  function deriveInterpretations(exact, modes, preferredScaleId, allowIncompleteUpper = false) {
     if (!Array.isArray(modes)) throw new TypeError("Expected an array of scale matches.");
     const compatible = modes.filter(mode => mode && Array.isArray(mode.pitchClasses) && exact.pitchClasses.every(pitch => mode.pitchClasses.includes(pitch)));
     const preferred = compatible.find(mode => mode.id === preferredScaleId);
@@ -207,7 +212,8 @@ const ChordAnalyzer = (() => {
         if (shared < 2) continue;
         if (base.tones.some(tone => tone.symbol === "♭3") && relative.includes(4)) continue;
         const extraSemitones = relative.filter(distance => !base.tones.some(tone => tone.semitones === distance));
-        if (!extraSemitones.length || extraSemitones.length > 3) continue;
+        const incompleteUpper = allowIncompleteUpper && omitted.length === 1 && ["major", "minor", "sus2", "sus4"].includes(base.id);
+        if ((!extraSemitones.length && !incompleteUpper) || extraSemitones.length > 3) continue;
         const hasSeventh = base.tones.some(tone => tone.degree === 7);
         const additions = extraSemitones.map(distance => {
           const modeTone = context?.root === root ? context.pattern?.tones.find(tone => tone.semitones === distance) : null;
@@ -222,7 +228,9 @@ const ChordAnalyzer = (() => {
         }).sort((a,b) => a.degree - b.degree || a.semitones - b.semitones);
         const existingAdd = base.suffix.match(/^(m?)\(?add(9|11)\)?$/);
         let suffix;
-        if (existingAdd) {
+        if (!additions.length) {
+          suffix = base.suffix;
+        } else if (existingAdd) {
           const degrees = [intervals[existingAdd[2]], ...additions].sort((a,b) => a.degree - b.degree || a.semitones - b.semitones);
           suffix = `${existingAdd[1]}(add${degrees.map(tone => tone.symbol).join(",")})`;
         } else {
@@ -257,8 +265,65 @@ const ChordAnalyzer = (() => {
       const name = formatName(candidate);
       if (!unique.has(name)) unique.set(name, candidate);
     });
-    const interpretations = [...unique.values()].slice(0, 8);
+    const interpretations = [...unique.values()];
     return { ...exact, status: interpretations.length ? "matched" : exact.status, candidates: interpretations };
+  }
+
+  // A presentation-oriented search: retain strict recognition, but also explore
+  // rooted interval interpretations and a genuine separate bass. Never pad the
+  // requested result count with duplicate spellings or unexplained pitches.
+  function getInterpretations(input, modes = [], preferredScaleId = null, accidental = "sharp") {
+    const exact = analyze(input);
+    getPitchName(0, accidental); // Validate the requested display spelling.
+    if (exact.pitchClasses.length < 3) return exact;
+    if (!Array.isArray(modes)) throw new TypeError("Expected an array of scale matches.");
+    const compatible = modes.filter(mode => mode && Array.isArray(mode.pitchClasses) && exact.pitchClasses.every(pitch => mode.pitchClasses.includes(pitch)));
+    const expanded = deriveInterpretations(exact, compatible, preferredScaleId);
+    const candidates = [...exact.candidates, ...expanded.candidates];
+    const midi = input.map(note => typeof note === "number" ? note : note.midi);
+    const upper = midi.filter(note => note > exact.bassMidi);
+    const upperClasses = [...new Set(upper.map(note => note % 12))];
+    const bassClass = exact.bassMidi % 12;
+    // An upper root + third may be named with an explicit no5, provided the
+    // separate bass is absent above and does not supply a missing chord tone.
+    if (upperClasses.length >= 2 && !upperClasses.includes(bassClass)) {
+      const upperExact = analyze(upper);
+      const upperExpanded = deriveInterpretations(upperExact, compatible, preferredScaleId, true);
+      for (const chord of [...upperExact.candidates, ...upperExpanded.candidates]) {
+        if (chord.externalBass || chord.template.tones.some(tone => mod12(chord.root + tone.semitones) === bassClass)) continue;
+        candidates.push({ ...chord, id: `${chord.id}:upper-bass`, bassMidi: exact.bassMidi,
+          bassPitchClass: bassClass, bassTone: null, externalBass: true, inversion: null,
+          score: chord.score - 200 - (chord.root === upperExact.bassMidi % 12 ? chord.method === "template" ? 20 : 30 : 0) });
+      }
+    }
+    const compare = (a, b) => (a.method === "template" ? 0 : 1) - (b.method === "template" ? 0 : 1)
+      || formatName(a, accidental, false).length - formatName(b, accidental, false).length
+      || formatName(a, accidental).length - formatName(b, accidental).length
+      || b.score - a.score || formatName(a, accidental).localeCompare(formatName(b, accidental), "en") || a.id.localeCompare(b.id, "en");
+    candidates.sort(compare);
+    const seen = new Set();
+    const unique = [];
+    for (const chord of candidates) {
+      // Normalize 2/9, 4/11 and 6/13 aliases. Root, sounded interval roles and
+      // separate-bass treatment distinguish interpretations, not typography.
+      const roles = chord.present.map(tone => `${tone.semitones}:${(tone.degree - 1) % 7 + 1}`).sort().join(",");
+      const signature = `${chord.root}|${roles}|${chord.externalBass}`;
+      if (seen.has(signature)) continue;
+      seen.add(signature);
+      unique.push(chord);
+    }
+    const primary = exact.candidates[0] ?? expanded.candidates[0];
+    const visible = unique.slice(0, 12);
+    if (primary && !visible.some(chord => chord.id === primary.id)) {
+      const roles = chord => chord.present.map(tone => `${tone.semitones}:${(tone.degree - 1) % 7 + 1}`).sort().join(",");
+      // A shorter equivalent can replace the same-root alias; otherwise retain
+      // the recognizer's original primary interpretation as a selectable item.
+      const equivalent = unique.find(chord => chord.root === primary.root && chord.externalBass === primary.externalBass && roles(chord) === roles(primary));
+      if (equivalent && !visible.includes(equivalent)) { visible.pop(); visible.push(equivalent); }
+      visible.sort(compare);
+      return { ...exact, status: visible.length ? "matched" : exact.status, candidates: visible, primaryId: equivalent?.id };
+    }
+    return { ...exact, status: visible.length ? "matched" : exact.status, candidates: visible, primaryId: primary?.id };
   }
 
   function formatBaseName(candidate, accidental = "sharp") {
@@ -267,7 +332,7 @@ const ChordAnalyzer = (() => {
     return `${getPitchName(candidate.root, accidental)}${base.suffix}${omissions}`;
   }
 
-  return Object.freeze({ analyze, analyzeWithContext, formatName, formatBaseName, getChordTones, getPitchName, spellTone, templates });
+  return Object.freeze({ analyze, analyzeWithContext, getInterpretations, formatName, formatBaseName, getChordTones, getPitchName, spellTone, templates });
 })();
 
 // Keep classic browser scripts working from file://, and use the same engine in

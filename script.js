@@ -102,7 +102,7 @@ function adaptStandardShape(selection, tuningId = "standard") {
 // TRANSLATIONS — visible text, dynamic summaries, and accessible names live here.
 const translations = {
   tr: {
-    pageTitle: "BFGchord | Akor, Gam ve Progresyon Analizi", skip: "Klavyeye geç", version: "Alternatif akortlar",
+    pageTitle: "BFGchord | Akor, Gam ve Progresyon Analizi", skip: "Klavyeye geç", version: "Akor yorumları",
     tuningLabel: "GİTAR AKORDU", tuningOrder: "6. telden 1. tele", tuningHint: "Akort değişince seçili perdeler korunur; sesler yeniden hesaplanır.",
     tuningChanged: name => `Akort: ${name}. Seçili perde konumları korundu.`,
     exampleTuningHint: "Örnek şekiller ve diziler, aynı sesleri verecek şekilde seçilen akort için uyarlanır.",
@@ -129,6 +129,9 @@ const translations = {
     emptyTitle: "İlk notayla başla.", emptyCopy: "Klavyeden bir perde seç veya örnek şekli yükle.",
     pitchClasses: "BENZERSİZ NOTALAR", lowestNote: "EN PES NOTA",
     analysisTitle: "Akor analizi", intervalTitle: "KÖKE GÖRE NOTALAR VE ARALIKLAR", alternativesTitle: "OLASI ADLAR · İNCELEMEK İÇİN SEÇ", alternativesLabel: "Olası akor adları",
+    chordViews: "Gösterilen yorum sayısı", chordOptionCount: (visible, total) => `${visible} / ${total} farklı yorum · kısa adlar önce`,
+    chordOptionHint: "Bilinen akorlar önce, ardından ek seslerle açıklanan yorumlar. Her nota kümesi 4–6 farklı yorum vermeyebilir.",
+    chordOmissions: degrees => `Eksik: ${degrees}`, chordKnown: "Bilinen", chordComposed: "Türetilen", chordFullName: name => `Tam ad: ${name}`,
     contextHint: "Aynı sesler birden fazla akoru anlatabilir. Sonuç, seçtiğin notalara dayanır.", examplesTitle: "Keşfet:",
     analysisEmpty: "Bir akor şekli oluştur.", analysisEmptyDetail: "Seçtiğin notaların olası akor adları ve aralıkları burada görünecek.",
     singleTitle: "Şimdilik tek bir ses.", singleDetail: note => `${note}: akor oluşturmak için farklı sesler ekle.`,
@@ -169,7 +172,7 @@ const translations = {
     cleared: "Tüm teller susturuldu.", opened: "Tüm teller açık.", exampleLoaded: "Örnek şekil yüklendi.", updated: "Görünüm güncellendi."
   },
   en: {
-    pageTitle: "BFGchord | Chord, Scale & Progression Analysis", skip: "Skip to fretboard", version: "Alternate tunings",
+    pageTitle: "BFGchord | Chord, Scale & Progression Analysis", skip: "Skip to fretboard", version: "Chord interpretations",
     tuningLabel: "GUITAR TUNING", tuningOrder: "String 6 to string 1", tuningHint: "Changing tuning keeps the selected frets and recalculates their pitches.",
     tuningChanged: name => `Tuning: ${name}. Selected fret positions preserved.`,
     exampleTuningHint: "Example shapes and sequences adapt to the selected tuning while retaining the same pitches.",
@@ -196,6 +199,9 @@ const translations = {
     emptyTitle: "Start with a single note.", emptyCopy: "Pick a fret on the board or try the example shape.",
     pitchClasses: "UNIQUE NOTES", lowestNote: "LOWEST NOTE",
     analysisTitle: "Chord analysis", intervalTitle: "NOTES AND INTERVALS FROM THE ROOT", alternativesTitle: "POSSIBLE NAMES · SELECT TO EXPLORE", alternativesLabel: "Possible chord names",
+    chordViews: "Number of visible interpretations", chordOptionCount: (visible, total) => `${visible} / ${total} distinct interpretations · short names first`,
+    chordOptionHint: "Known chords first, followed by composed interpretations with added tones. Some note sets have fewer than 4–6 distinct readings.",
+    chordOmissions: degrees => `Omitted: ${degrees}`, chordKnown: "Known", chordComposed: "Composed", chordFullName: name => `Full name: ${name}`,
     contextHint: "The same pitches can describe more than one chord. Results are based on your selected notes.", examplesTitle: "Explore:",
     analysisEmpty: "Build a chord shape.", analysisEmptyDetail: "Possible chord names and intervals will appear here as you select notes.",
     singleTitle: "One pitch so far.", singleDetail: note => `${note}: add different pitches to build a chord.`,
@@ -247,6 +253,7 @@ const state = {
   tuningId: "standard",
   analysisChoice: null,
   currentChord: null, loadedInterpretation: null,
+  chordViewLimit: 6,
   progression: [], progressionNextId: 1, progressionKey: null,
   scaleRoot: "all", scaleFamily: "all", scaleChoice: null, pinnedScale: null, activeScale: null, showScale: false, showAllScales: false,
   scaleMenuOpen: false, scaleQuery: "", scaleMenuIds: [], scaleMenuCursor: 0,
@@ -277,6 +284,7 @@ const elements = {
   chordPosition: document.querySelector("#chord-position"), matchBadge: document.querySelector("#match-badge"),
   chordTones: document.querySelector("#chord-tones"), omittedTones: document.querySelector("#omitted-tones"),
   alternatives: document.querySelector("#chord-alternatives"), alternativesSection: document.querySelector("#alternatives-section"),
+  alternativesCount: document.querySelector("#chord-alternatives-count"),
   derivation: document.querySelector("#derivation-info"), comparisonBase: document.querySelector("#comparison-base"),
   addedTones: document.querySelector("#added-tones"), modeSupport: document.querySelector("#mode-support"),
   scaleRoot: document.querySelector("#scale-root-filter"), scaleFamily: document.querySelector("#scale-family-filter"),
@@ -430,7 +438,7 @@ function updateSummary() {
 }
 
 function updateAnalysis(summary, scaleSearch = ScaleAnalyzer.search(summary.notes, {preferredRoot:summary.bass?.pitchClass ?? null})) {
-  const analysis = ChordAnalyzer.analyzeWithContext(summary.notes, scaleSearch.matches, state.scaleChoice);
+  const analysis = ChordAnalyzer.getInterpretations(summary.notes, scaleSearch.matches, state.scaleChoice, state.accidental);
   // A card restores the exact interpretation saved with this fingering, even
   // when the scale filters have changed since it was captured.
   if (state.loadedInterpretation) analysis.candidates = [state.loadedInterpretation, ...analysis.candidates.filter(candidate => candidate.id !== state.loadedInterpretation.id)];
@@ -439,6 +447,8 @@ function updateAnalysis(summary, scaleSearch = ScaleAnalyzer.search(summary.note
   elements.analysisContent.hidden = !matched;
   elements.matchBadge.hidden = !matched;
   elements.alternatives.setAttribute("aria-label", t("alternativesLabel"));
+  document.querySelector("#chord-view-controls").setAttribute("aria-label", t("chordViews"));
+  document.querySelectorAll("[data-chord-limit]").forEach(button => button.setAttribute("aria-pressed", String(Number(button.dataset.chordLimit) === state.chordViewLimit)));
   if (!matched) {
     state.currentChord = null;
     // Clear stale result text, including content hidden from the visual layout.
@@ -475,7 +485,7 @@ function updateAnalysis(summary, scaleSearch = ScaleAnalyzer.search(summary.note
     updateProgression();
     return;
   }
-  const candidate = analysis.candidates.find(chord => chord.id === state.analysisChoice) ?? analysis.candidates[0];
+  const candidate = analysis.candidates.find(chord => chord.id === state.analysisChoice) ?? analysis.candidates.find(chord => chord.id === analysis.primaryId) ?? analysis.candidates[0];
   state.analysisChoice = candidate.id;
   state.currentChord = candidate;
   elements.chordName.textContent = ChordAnalyzer.formatName(candidate, state.accidental, false);
@@ -486,6 +496,7 @@ function updateAnalysis(summary, scaleSearch = ScaleAnalyzer.search(summary.note
   if (candidate.method === "derived") {
     elements.comparisonBase.textContent = t("comparisonBase", ChordAnalyzer.formatBaseName(candidate, state.accidental), candidate.comparison.shared, candidate.comparison.total);
     elements.addedTones.textContent = t("additionsLabel", candidate.additions.map(tone => tone.symbol).join(", "));
+    elements.addedTones.hidden = candidate.additions.length === 0;
     const context = scaleSearch.matches.find(scale => scale.id === candidate.contextId);
     elements.modeSupport.textContent = context ? t("modeSupport", scaleName(context)) : t("noModeSupport");
   }
@@ -513,18 +524,26 @@ function updateAnalysis(summary, scaleSearch = ScaleAnalyzer.search(summary.note
     tones.append(item);
   }
   elements.chordTones.replaceChildren(tones);
+  const visible = analysis.candidates.slice(0, state.chordViewLimit);
+  if (!visible.some(chord => chord.id === candidate.id)) { visible.pop(); visible.push(candidate); }
   const alternatives = document.createDocumentFragment();
-  analysis.candidates.forEach(chord => {
-    const name = ChordAnalyzer.formatName(chord, state.accidental);
-    const button = makeElement("button", "alternative-button", name);
+  visible.forEach(chord => {
+    const name = ChordAnalyzer.formatName(chord, state.accidental, false);
+    const fullName = ChordAnalyzer.formatName(chord, state.accidental);
+    const button = makeElement("button", "alternative-button");
     button.type = "button";
     button.dataset.candidate = chord.id;
     button.setAttribute("aria-pressed", String(chord.id === candidate.id));
-    button.setAttribute("aria-label", t("chooseChord", name));
+    button.setAttribute("aria-label", t("chooseChord", fullName));
+    button.title = t("chordFullName", fullName);
+    button.append(makeElement("span", "alternative-name", name));
+    button.append(makeElement("span", "alternative-kind", t(chord.method === "template" ? "chordKnown" : "chordComposed")));
+    if (chord.omitted.length) button.append(makeElement("span", "alternative-omissions", t("chordOmissions", chord.omitted.map(tone => tone.symbol).join(", "))));
     alternatives.append(button);
   });
   elements.alternatives.replaceChildren(alternatives);
-  elements.alternativesSection.hidden = analysis.candidates.length < 2;
+  elements.alternativesCount.textContent = t("chordOptionCount", visible.length, analysis.candidates.length);
+  elements.alternativesSection.hidden = false;
   updateProgression();
 }
 
@@ -971,6 +990,12 @@ elements.alternatives.addEventListener("click", event => {
   // Re-rendering must keep the selected interpretation reachable by keyboard.
   elements.alternatives.querySelector(`[data-candidate="${state.analysisChoice}"]`).focus({ preventScroll: true });
   announce(t("updated"));
+});
+document.querySelectorAll("[data-chord-limit]").forEach(button => {
+  button.addEventListener("click", () => {
+    state.chordViewLimit = Number(button.dataset.chordLimit);
+    updateAnalysis(getSelectionSummary(state.selection, state.accidental, state.tuningId));
+  });
 });
 elements.scaleResults.addEventListener("click", event => {
   const button = event.target.closest("button[data-scale]");

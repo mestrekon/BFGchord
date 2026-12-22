@@ -31,11 +31,11 @@
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c5ef8a'/%3E%3Cpath d='M20 12v40m12-40v40m12-40v40M12 24h40M12 40h40' stroke='%23101714' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23101714'/%3E%3C/svg%3E">
   <!-- Bump all asset versions together when publishing to avoid mixed cached releases. -->
-  <link rel="stylesheet" href="./style.css?v=0.5.0">
-  <script src="./chords.js?v=0.5.0" defer></script>
-  <script src="./scales.js?v=0.5.0" defer></script>
-  <script src="./progressions.js?v=0.5.0" defer></script>
-  <script src="./script.js?v=0.5.0" defer></script>
+  <link rel="stylesheet" href="./style.css?v=0.5.1">
+  <script src="./chords.js?v=0.5.1" defer></script>
+  <script src="./scales.js?v=0.5.1" defer></script>
+  <script src="./progressions.js?v=0.5.1" defer></script>
+  <script src="./script.js?v=0.5.1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace" data-i18n="skip">Klavyeye geç</a>
@@ -44,7 +44,7 @@
       <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="11" fill="currentColor"/><path d="M13 8v24m7-24v24m7-24v24M8 15h24M8 25h24" stroke="#101714" stroke-width="1.5"/><circle cx="20" cy="20" r="4" fill="#101714"/></svg>
       <span>BFG<span class="brand-light">chord</span><span class="brand-period">.</span></span>
     </a>
-    <div class="header-meta"><span class="version">v0.5.0 <span data-i18n="version">Alternatif akortlar</span></span>
+    <div class="header-meta"><span class="version">v0.5.1 <span data-i18n="version">Akor yorumları</span></span>
       <div class="segmented language-switch" role="group" aria-label="Dil / Language">
         <button type="button" data-language="tr" aria-pressed="true" lang="tr">TR</button>
         <button type="button" data-language="en" aria-pressed="false" lang="en">EN</button>
@@ -105,6 +105,7 @@
         <div class="result-heading"><h2 id="analysis-title" data-i18n="analysisTitle">Akor analizi</h2><span class="match-badge" id="match-badge" hidden></span></div>
         <div class="analysis-empty" id="analysis-empty"><span class="analysis-empty-symbol" aria-hidden="true">♬</span><p id="analysis-message">Bir akor şekli oluştur.</p><span id="analysis-message-detail">Seçtiğin notaların olası akor adları ve aralıkları burada görünecek.</span></div>
         <div id="analysis-content" hidden>
+          <div class="alternatives-section" id="alternatives-section" hidden><div class="chord-options-heading"><p class="small-label" data-i18n="alternativesTitle">OLASI ADLAR · İNCELEMEK İÇİN SEÇ</p><div class="segmented" id="chord-view-controls" role="group" aria-label="Gösterilen yorum sayısı"><button type="button" data-chord-limit="4" aria-pressed="false">4</button><button type="button" data-chord-limit="6" aria-pressed="true">6</button></div></div><p class="chord-options-count" id="chord-alternatives-count"></p><div class="chord-alternatives" id="chord-alternatives" role="group" aria-label="Olası akor adları"></div><p class="chord-options-hint" data-i18n="chordOptionHint">Bilinen akorlar önce, ardından ek seslerle açıklanan yorumlar. Her nota kümesi 4–6 farklı yorum vermeyebilir.</p></div>
           <div class="chord-heading"><p class="chord-symbol" id="chord-name"></p><p class="chord-quality" id="chord-quality"></p></div>
           <p class="chord-position" id="chord-position"></p>
           <p class="omitted-tones" id="omitted-tones" hidden></p>
@@ -112,7 +113,6 @@
           <p class="small-label interval-heading" data-i18n="intervalTitle">KÖKE GÖRE NOTALAR VE ARALIKLAR</p>
           <ul class="chord-tones" id="chord-tones"></ul>
           <p class="analysis-context" data-i18n="contextHint">Aynı sesler birden fazla akoru anlatabilir. Sonuç, seçtiğin notalara dayanır.</p>
-          <div class="alternatives-section" id="alternatives-section" hidden><p class="small-label" data-i18n="alternativesTitle">OLASI ADLAR · İNCELEMEK İÇİN SEÇ</p><div class="chord-alternatives" id="chord-alternatives" role="group" aria-label="Olası akor adları"></div></div>
         </div>
         <div class="analysis-examples"><span data-i18n="examplesTitle">Keşfet:</span><button type="button" data-example="c">C</button><button type="button" data-example="am7">Am7</button><button type="button" data-example="cmaj7">Cmaj7</button><button type="button" data-example="cOverE">C/E</button><button type="button" data-example="c13">C13</button><button type="button" data-example="cOverSharpF">C/F♯</button><button type="button" data-example="cdim7">Cdim7</button><button type="button" data-example="emSharp11">Em(add9,♯11)</button></div>
         <p class="example-tuning-hint" data-i18n="exampleTuningHint">Örnek şekiller ve diziler, aynı sesleri verecek şekilde seçilen akort için uyarlanır.</p>

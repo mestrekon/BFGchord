@@ -6,9 +6,12 @@
 
 BFGchord is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; this release connects explainable chord recognition, scale and mode exploration, and ordered chord progressions.
 
-**Current release: v0.5.0 — Alternate guitar tunings.** Switch among eight tuning profiles from the header. The fretboard, note calculations, chord analysis, and mode rings follow the selected tuning; progression cards preserve the tuning used at capture. Static assets are versioned so returning visitors load the matching interface, styles, and scripts.
+**Current release: v0.5.1 — Multiple short chord interpretations.** The chord panel shows four or six distinct readings when available, with short names first, known/composed labels, and explicit missing-tone details. Alternate tunings and tuning-aware progression cards remain available. Static assets are versioned so returning visitors load matching page, styles, and scripts.
 
 ## Features
+
+- Four/six-card chord interpretation view at the top of the chord panel, sorted by concise names within known and composed groups.
+- Root/interval-role deduplication, visible omitted tones, and full symbols in accessible labels and tooltips; interpretation counts are never padded.
 
 - Eight selectable tunings in the top-right header: Standard, Drop D, Double Drop D, DADGAD, Open D, Open G, half step down, and whole step down.
 - An ordered progression of up to 16 chords, preserving each selected chord interpretation, six-string fingering, and tuning.
@@ -61,6 +64,8 @@ Then visit `http://127.0.0.1:8000`. Python is only an optional development serve
 8. Filter by tonic or family. If no exact collection fits those filters, nearby collections list their outside pitches. Clear the notes and choose a tonic/family to browse scales independently.
 
 Click **Select this mode** beside the suggestion above the fretboard to pin that exact collection and enable its green rings without changing any selected frets. The button reads **Selected** while a mode is pinned; it is hidden when there is no suggestion.
+
+At the top of **Chord analysis**, choose **4** or **6** to set the number of visible chord cards. Select a card to inspect that interpretation and capture it in a progression. Known template names appear first; names within each group sort by displayed length, then full-symbol length and the recognition score. Compact card names keep omissions on a separate visible line; the tooltip and accessible label include the full symbol. If fewer distinct interpretations exist, the actual count is shown. For example, a tight C–C♯–D cluster has only one admitted composed name, and an ordinary dyad retains the interval view.
 
 Open **Fretboard scale / mode** to search inside the menu. Names are matched in both Turkish and English regardless of interface language, ignoring case and Turkish accents. A leading note filters the exact tonic: `A harmonik`, `F# minor`, and `B♭ Dorian` are supported. Arrow keys navigate results, Enter selects, and Escape closes without changing the mode. Clearing the search restores all 336 collections and the automatic-suggestion option. Searching alone never changes selected notes or the pinned mode.
 
@@ -116,7 +121,8 @@ BFGchord/
     ├── chords.test.cjs # Recognition, spelling, omissions, exhaustive invariants
     ├── scales.test.cjs # Modes, parent scales, exhaustive containment checks
     ├── context.test.cjs # Composed chord names and screenshot regression
-    └── progressions.test.cjs # Key ranking, minor variants, coverage, transpositions
+    ├── progressions.test.cjs # Key ranking, minor variants, coverage, transpositions
+    └── interpretations.test.cjs # Distinct short names and all guitar-sized pitch sets
 ```
 
 `chords.js`, `scales.js`, and `progressions.js` separate the music engines from the interface and export the same implementations to Node tests. `scales.js` is independent of the chord engine; compatible collections are passed as data into contextual chord analysis. `progressions.js` accepts plain root, declared chord-tone, and sounded pitch-class data; it does not read the DOM or reinterpret the selected chord. Browser files use classic scripts so no bundler or server is required. `script.js` retains sections for the smaller fretboard domain and UI.
@@ -201,6 +207,14 @@ For example, the fingering `0 2 4 3 0 3` (low E to high E) selects **E–B–F�
 
 All those pitches occur in **E Dorian ♯4** (E–F♯–G–A♯–B–C♯–D), the fourth mode of B harmonic minor. The mode supplies compatible context; it does not add its unplayed C♯ or D to the chord. See the [E Dorian ♯4 notes and parent-scale relationship](https://www.fachords.com/guitar-scale/dorian-sharp-4/e/).
 
+### Expanded chord-card search
+
+`getInterpretations()` is the presentation API used by the chord panel. The original `analyze()` and `analyzeWithContext()` keep their recognition contracts. The card search combines strict matches with interval-based alternatives even for a known chord, rather than stopping after its first supported interpretation. It retains the recognizer's primary reading while allowing selection of shorter alternatives.
+
+The expanded search also considers an upper chord over a separate bass. A rooted upper major/minor/suspended dyad may be described with an explicit omitted natural fifth, such as **Em(no5)/C** for a low C with E–G above. This is labelled composed, not a complete E-minor triad. The separate-bass pitch cannot occur higher in that voicing, cannot silently supply a missing chord tone, and must be included in sounded-pitch coverage. Every admitted interpretation explains all selected pitch classes and retains a sounded root.
+
+Candidates with the same root, sounded interval roles (normalizing 2/9, 4/11, and 6/13), and separate-bass treatment are deduplicated. This removes equivalent spellings and template aliases instead of treating them as extra results. Up to 12 candidates are retained, with four or six shown. Empty, single-pitch, and ordinary two-pitch selections retain their explicit sparse states. No fabricated roots, sevenths, or unused tones are introduced to meet a display quota.
+
 ## How scale and mode search works
 
 Three seven-note parent interval collections generate their modes by rotation: major `[0,2,4,5,7,9,11]`, ascending/jazz melodic minor `[0,2,3,5,7,9,11]`, and harmonic minor `[0,2,3,5,7,8,11]`. For mode index `i`, subtract the parent's `i`th interval and wrap modulo 12. The parent tonic is `(modeRoot - parentOffset + 12) % 12`.
@@ -238,7 +252,9 @@ With Node.js installed, run the automated regression suite from the project fold
 node --test tests/*.test.cjs
 ```
 
-The 56 tests retain the original 150-position and 40-template regressions, and cover scale families, parent relationships, all 336 rooted collections, known-chord precedence, contextual naming, the exact screenshot fingering, and bilingual name search with exact and enharmonic tonics. Tuning tests cover 1,200 playable positions across eight profiles, independent open-note fixtures, Drop D isolation, open-tuning recognition, pitch-preserving example adaptation, invalid inputs, and saved tuning preferences. Progression tests cover all 12 transpositions of ii–V–I, natural/harmonic minor, relative-key alternatives, ordering, slash basses, chromatic roots, and every chord template in all 24 key comparisons. Exhaustive sweeps over all 4,096 pitch-class sets check strict-candidate coverage, complete scale containment/outside reporting, and that every derived candidate explains all selected pitches without silently inventing tones. This verifies consistency of the supported model, not universal correctness of every musical interpretation.
+The 62 tests retain the original 150-position and 40-template regressions, and cover scale families, parent relationships, all 336 rooted collections, known-chord precedence, contextual naming, the exact screenshot fingering, and bilingual name search with exact and enharmonic tonics. Tuning tests cover 1,200 playable positions across eight profiles, independent open-note fixtures, Drop D isolation, open-tuning recognition, pitch-preserving example adaptation, invalid inputs, and saved tuning preferences. Progression tests cover all 12 transpositions of ii–V–I, natural/harmonic minor, relative-key alternatives, ordering, slash basses, chromatic roots, and every chord template in all 24 key comparisons. Exhaustive sweeps over all 4,096 pitch-class sets check strict-candidate coverage, complete scale containment/outside reporting, and that every derived candidate explains all selected pitches without silently inventing tones. This verifies consistency of the supported model, not universal correctness of every musical interpretation.
+
+The interpretation suite additionally checks all 2,431 sets with three to six distinct pitch classes. Every tested set receives at least one explicit name with exact sounded-pitch coverage, unique interval-role signatures, and no duplicate compact names. The audit establishes coverage for the supported naming model; it does not prove that every generated name is the most useful musical interpretation. Short-name ordering, retained primary readings, sparse states, and repeated-bass constraints are tested separately.
 
 The tests use Node's built-in runner; the application itself does not require Node. The recognition suite loads the production engine directly. The fretboard suite evaluates its production domain code before the DOM layer.
 
@@ -267,6 +283,8 @@ Search-menu browser checks cover live filtering, no results, clearing, mouse and
 Progression browser checks cover all three appendable examples, exact alternative/derived interpretation recall, reordering, removal, empty/single states, the 16-card limit, manual/automatic keys, outside pitches, unchanged fretboard selections, both languages, accidentals, and layouts at 1440, 390, and 320 pixels.
 
 Tuning browser checks cover the header selector, retained frets during retuning, updated string labels and octaves, open-tuning chord recognition, mode rings and outside notes after retuning, adapted examples, progression tuning capture/recall, reload preferences, TR/EN, sharp/flat spelling, keyboard selection at fret 24, and 1440/390/320-pixel layouts.
+
+Chord-card browser checks cover four/six limits, unique visible names, explicit omitted-tone labels, interpretation changes without changing frets, storing and recalling a selected alternative in a progression, sparse/clustered sets, both languages, alternate tuning, and desktop/mobile layouts.
 
 ## Publish with GitHub Pages
 
