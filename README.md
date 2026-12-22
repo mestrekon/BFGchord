@@ -4,11 +4,17 @@
 
 **Website:** [mestrekon.github.io/BFGchord](https://mestrekon.github.io/BFGchord/)
 
-BFGchord is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; this release connects explainable chord recognition with scale and mode exploration.
+BFGchord is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; this release connects explainable chord recognition, scale and mode exploration, and ordered chord progressions.
 
-**Current release: v0.3.3 — Scales, modes, and contextual chord interpretations.** Known chords retain their template matches. Other collections can receive a compositional name based on a nearby chord, added intervals, and compatible modal context. The fretboard mode menu now includes live search. Static assets are versioned so returning visitors load the matching interface, styles, and scripts.
+**Current release: v0.4.0 — First chord progression workbench.** Capture up to 16 fretboard chords, reorder them, recall their fingerings, and compare 24 possible major/minor keys with simplified Roman numerals and transparent harmonic evidence. Static assets are versioned so returning visitors load the matching interface, styles, and scripts.
 
 ## Features
+
+- An ordered progression of up to 16 chords, preserving each selected chord interpretation and its six-string fingering.
+- Add, reorder, remove, clear, and recall progression steps without changing saved cards when editing the fretboard.
+- Major/minor key comparisons, simplified Roman numerals, outside pitches, and dominant–tonic / ii–V–I evidence.
+- Automatic key ranking, six visible alternatives, and a selector for inspecting any of the 24 keys.
+- Appendable example progressions: C–G–Am–F, Dm7–G7–Cmaj7, and Am–Dm–E–Am.
 
 - Six strings and all 24 frets in standard tuning, E2–A2–D3–G3–B3–E4.
 - One selected note per string, including open and muted strings.
@@ -30,7 +36,7 @@ BFGchord is a personal learning and portfolio project built with HTML, CSS, and 
 - Keyboard navigation, visible focus indicators, screen-reader announcements, and reduced-motion support.
 - No frameworks, runtime dependencies, build step, backend, or database.
 
-All music processing takes place in the browser. Only display preferences (language, accidentals, note-name visibility, scale-overlay visibility) are saved in local storage. Selections and scale filters reset when the page reloads. The app continues working when storage is unavailable.
+All music processing takes place in the browser. Only display preferences (language, accidentals, note-name visibility, scale-overlay visibility) are saved in local storage. Fretboard selections, progressions, key choices, and scale filters reset when the page reloads. The app continues working when storage is unavailable.
 
 ## Run locally
 
@@ -61,6 +67,16 @@ A pinned mode stays in place while selecting, muting, or clearing notes. Its out
 
 The board shows high E at the top and low E at the bottom. On narrow screens, scroll horizontally to reach the higher frets. String controls stay visible.
 
+### Build and analyze a progression
+
+1. Create a chord on the fretboard and choose the intended alternative name in the chord panel, if needed.
+2. In **Chord progression**, press **Add to sequence**. The card captures that interpretation and fingering. Repeated chords can be added intentionally; each card counts as one equal-duration event.
+3. Build the next chord and add it. Use **Move earlier**, **Move later**, and **Remove** on cards to edit their order. Examples append their chords to the existing sequence and never replace it.
+4. Select **Load on fretboard** to restore a card's exact fingering and interpretation. Editing that fingering does not alter the saved card; add a new card to keep the edit.
+5. Compare **Possible keys**, select an alternative, or inspect any major/minor key from the selector. **Automatic** returns to the strongest current candidate.
+
+Key choices apply to the progression only; they do not change fretboard modes, note selections, or the individual chord recognizer. One chord displays degrees but is not enough to establish a key. The sequence is held in this tab's memory and is cleared on reload. Saving, export, playback, durations, and modulation analysis are future additions.
+
 **Keyboard:** Tab into the board, then use arrow keys to move between strings and frets. The mute control is immediately left of the open-string control. Home moves to the open string; End moves to fret 24. Enter or Space activates the focused button. Moving focus alone does not change the selection.
 
 The note-name switch hides unselected fret labels. Selected notes remain visible. The ♯ / ♭ switch changes enharmonic display (for example, C♯ and D♭); it does not change the pitch. Fretboard labels use the chosen chromatic spelling. The analysis panel preserves the letter required by each chord interval: a major third above C♯ is E♯, even though the same pitch is labeled F on the fretboard.
@@ -73,6 +89,7 @@ BFGchord/
 ├── style.css      # Design tokens, fretboard, responsive layout
 ├── chords.js      # Pure recognition engine, chord templates, note spelling
 ├── scales.js      # Scale families, rotations, pitch-set containment search
+├── progressions.js # Pure key ranking, Roman degrees, ordered harmonic evidence
 ├── script.js      # Music domain, translations, state, rendering, events
 ├── README.md
 ├── .gitignore
@@ -80,10 +97,11 @@ BFGchord/
     ├── music.test.cjs  # Fretboard and preference regression tests
     ├── chords.test.cjs # Recognition, spelling, omissions, exhaustive invariants
     ├── scales.test.cjs # Modes, parent scales, exhaustive containment checks
-    └── context.test.cjs # Composed chord names and screenshot regression
+    ├── context.test.cjs # Composed chord names and screenshot regression
+    └── progressions.test.cjs # Key ranking, minor variants, coverage, transpositions
 ```
 
-`chords.js` and `scales.js` separate the music engines from the interface and export the same implementations to Node tests. `scales.js` is independent of the chord engine; compatible collections are passed as data into contextual chord analysis. Browser files use classic scripts so no bundler or server is required. `script.js` retains sections for the smaller fretboard domain and UI.
+`chords.js`, `scales.js`, and `progressions.js` separate the music engines from the interface and export the same implementations to Node tests. `scales.js` is independent of the chord engine; compatible collections are passed as data into contextual chord analysis. `progressions.js` accepts plain root, declared chord-tone, and sounded pitch-class data; it does not read the DOM or reinterpret the selected chord. Browser files use classic scripts so no bundler or server is required. `script.js` retains sections for the smaller fretboard domain and UI.
 
 ## How the note calculation works
 
@@ -180,15 +198,27 @@ Each of the 336 rooted collections has a 12-bit pitch-class mask. If `(scaleMask
 
 Seven-note modal formulas preserve diatonic letter distance for note spelling. The scale panel distinguishes selected pitches from the collection's unplayed notes. In automatic mode, a new fret selection ranks collections afresh. Explicitly choosing a mode pins it until automatic suggestions or a new filter is selected; outside pitches are recomputed after each note change and do not count as compatible matches. Language and spelling changes preserve the chosen interpretation. The melodic-minor family uses the fixed ascending/jazz collection, not the classical descending natural-minor variant.
 
+## How progression analysis works
+
+The new pure engine evaluates the 12 major and 12 minor tonics against an ordered sequence. Each input retains the chosen chord root, its declared interval degrees, and every sounded pitch class, including a non-chord slash bass. An inversion changes the bass, not the Roman root degree. Seventh and extension degrees remain distinct, so a minor chord with an added sharp eleventh is not mistaken for a diminished triad.
+
+For a major candidate, each event is compared with the major collection. A minor candidate compares each event separately with natural and harmonic minor and uses the variant with fewer outside pitches, preferring natural minor in a tie. This lets A minor contain Am, Dm, and an E-major dominant. It never merges natural and raised sevenths into a single permissive collection; a chord containing both must report outside pitches.
+
+Candidates sort first by the number of fully contained chords, then by an explicit ordering score, then by outside-pitch count and a deterministic tonic/mode tie-break. Each fully contained event adds 12; another event subtracts `8 + 2 × outsidePitchCount`. A correctly qualified tonic adds 3, a starting tonic adds 4, and an ending tonic adds 6. A contained major dominant moving to the correct tonic adds 9. A preceding contained minor/diminished supertonic adds 4 for a ii–V–I-type sequence. Every event has equal weight, including repetitions. Scores order candidates; they are not confidence percentages.
+
+The interface displays coverage, outside pitches, and the actual sequence evidence. Roman numerals summarize the root degree, major/minor/diminished/augmented quality, suspension or power chord, and seventh. Higher extensions and slash basses remain in the full chord name on the card; no figured-bass notation is inferred. Chromatic root labels use a pitch-based preference for a flattened upper degree, not a complete spelling-aware harmonic analysis.
+
+This is a first tonal comparison model, not a universal key detector. It has no rhythm, melody, phrase-boundary, modulation, borrowed-chord, secondary-dominant, or modal-key inference. V–I is reported as an ordered movement, not proof of a phrase-ending cadence. Relative keys and tied results remain alternatives. The Roman-symbol conventions follow [Roman numeral chord symbols](https://musictheory.pugetsound.edu/mt21c/RomanNumeralChordSymbols.html), and the movement cues were informed by [harmonic function](https://musictheory.pugetsound.edu/mt21c/HarmonicFunction.html); the ranking is our own heuristic.
+
 ## Validation
 
 With Node.js installed, run the automated regression suite from the project folder:
 
 ```sh
-node --test tests/music.test.cjs tests/chords.test.cjs tests/scales.test.cjs tests/context.test.cjs
+node --test tests/*.test.cjs
 ```
 
-The 41 tests retain the original 150-position and 40-template regressions, and cover scale families, parent relationships, all 336 rooted collections, known-chord precedence, contextual naming, the exact screenshot fingering, and bilingual name search with exact and enharmonic tonics. Exhaustive sweeps over all 4,096 pitch-class sets check strict-candidate coverage, complete scale containment/outside reporting, and that every derived candidate explains all selected pitches without silently inventing tones. This verifies consistency of the supported model, not universal correctness of every musical interpretation.
+The 50 tests retain the original 150-position and 40-template regressions, and cover scale families, parent relationships, all 336 rooted collections, known-chord precedence, contextual naming, the exact screenshot fingering, and bilingual name search with exact and enharmonic tonics. Progression tests cover all 12 transpositions of ii–V–I, natural/harmonic minor, relative-key alternatives, ordering, slash basses, chromatic roots, and every chord template in all 24 key comparisons. Exhaustive sweeps over all 4,096 pitch-class sets check strict-candidate coverage, complete scale containment/outside reporting, and that every derived candidate explains all selected pitches without silently inventing tones. This verifies consistency of the supported model, not universal correctness of every musical interpretation.
 
 The tests use Node's built-in runner; the application itself does not require Node. The recognition suite loads the production engine directly. The fretboard suite evaluates its production domain code before the DOM layer.
 
@@ -214,6 +244,8 @@ Useful regression checks when editing the project:
 
 Search-menu browser checks cover live filtering, no results, clearing, mouse and keyboard selection, Escape and outside dismissal, automatic suggestions, quick selection, TR / EN labels, unchanged frets while searching, and menu bounds at 320 and 1440 pixels.
 
+Progression browser checks cover all three appendable examples, exact alternative/derived interpretation recall, reordering, removal, empty/single states, the 16-card limit, manual/automatic keys, outside pitches, unchanged fretboard selections, both languages, accidentals, and layouts at 1440, 390, and 320 pixels.
+
 ## Publish with GitHub Pages
 
 1. Create a public GitHub repository named `BFGchord`. If pushing this existing local repository, leave GitHub's initial README, license, and `.gitignore` options empty.
@@ -225,7 +257,7 @@ All asset paths are relative, so the repository subpath works without configurat
 
 For the existing repository, push the new commits to `https://github.com/mestrekon/BFGchord.git`. A configured Pages source can then publish the updated static files. The local development workflow does not push changes automatically.
 
-When changing CSS or JavaScript, bump the shared `?v=` value on all four asset URLs in `index.html` in the same commit. This prevents a cached script or stylesheet from being combined with a newer page. Keep the visible release label and this README's current release in sync.
+When changing CSS or JavaScript, bump the shared `?v=` value on all five asset URLs in `index.html` in the same commit. This prevents a cached script or stylesheet from being combined with a newer page. Keep the visible release label and this README's current release in sync.
 
 ### Search visibility
 
@@ -242,7 +274,7 @@ The site map lives under this project URL. No project-level `robots.txt` is prov
 | v0.1 | Interactive guitar fretboard | Implemented |
 | v0.2 | Custom chord recognition, alternate names, intervals, inversions | Implemented |
 | v0.3 | Scale/mode finder and contextual chord interpretations | Implemented |
-| v0.4 | Chord progression analysis | Next |
+| v0.4 | Editable chord sequences, possible keys, Roman degrees | First version implemented |
 | v0.5 | Alternate tunings | Planned |
 | v0.6 | Chord playback | Planned |
 | v0.7 | Microphone / connected guitar input | Research |

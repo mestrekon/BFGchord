@@ -4,24 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101714">
-  <meta name="description" content="BFGchord ile gitar akorlarını bul, notaları ve aralıkları incele, gamları ve modları keşfet. Ücretsiz, 24 perdeli interaktif gitar klavyesi; Türkçe ve İngilizce.">
+  <meta name="description" content="BFGchord ile gitar akorlarını bul, akor progresyonları oluştur, olası tonaliteleri ve dereceleri incele. Ücretsiz, 24 perdeli interaktif klavye, gamlar ve modlar; Türkçe ve İngilizce.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://mestrekon.github.io/BFGchord/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BFGchord">
-  <meta property="og:title" content="BFGchord | Gitar Akor Bulucu, Gam ve Mod Analizi">
-  <meta property="og:description" content="24 perdeli interaktif gitar klavyesinde akorları bul, notaları incele, gamları ve modları keşfet.">
+  <meta property="og:title" content="BFGchord | Akor, Gam ve Progresyon Analizi">
+  <meta property="og:description" content="24 perdeli gitar klavyesinde akorlar oluştur, progresyonları ve olası tonaliteleri incele, gamları ve modları keşfet.">
   <meta property="og:url" content="https://mestrekon.github.io/BFGchord/">
   <meta property="og:locale" content="tr_TR">
   <meta name="twitter:card" content="summary">
-  <title>BFGchord | Gitar Akor Bulucu, Gam ve Mod Analizi</title>
+  <title>BFGchord | Akor, Gam ve Progresyon Analizi</title>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
       "name": "BFGchord",
       "url": "https://mestrekon.github.io/BFGchord/",
-      "description": "Ücretsiz interaktif gitar akor bulucu, gam ve mod analiz aracı.",
+      "description": "Ücretsiz interaktif gitar akor bulucu, gam, mod ve akor progresyonu analiz aracı.",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any",
       "browserRequirements": "Requires JavaScript",
@@ -31,10 +31,11 @@
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c5ef8a'/%3E%3Cpath d='M20 12v40m12-40v40m12-40v40M12 24h40M12 40h40' stroke='%23101714' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23101714'/%3E%3C/svg%3E">
   <!-- Bump all asset versions together when publishing to avoid mixed cached releases. -->
-  <link rel="stylesheet" href="./style.css?v=0.3.3">
-  <script src="./chords.js?v=0.3.3" defer></script>
-  <script src="./scales.js?v=0.3.3" defer></script>
-  <script src="./script.js?v=0.3.3" defer></script>
+  <link rel="stylesheet" href="./style.css?v=0.4.0">
+  <script src="./chords.js?v=0.4.0" defer></script>
+  <script src="./scales.js?v=0.4.0" defer></script>
+  <script src="./progressions.js?v=0.4.0" defer></script>
+  <script src="./script.js?v=0.4.0" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace" data-i18n="skip">Klavyeye geç</a>
@@ -43,7 +44,7 @@
       <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="11" fill="currentColor"/><path d="M13 8v24m7-24v24m7-24v24M8 15h24M8 25h24" stroke="#101714" stroke-width="1.5"/><circle cx="20" cy="20" r="4" fill="#101714"/></svg>
       <span>BFG<span class="brand-light">chord</span><span class="brand-period">.</span></span>
     </a>
-    <div class="header-meta"><span class="version">v0.3.3 <span data-i18n="version">Gamlar ve modlar</span></span>
+    <div class="header-meta"><span class="version">v0.4.0 <span data-i18n="version">Akor progresyonları</span></span>
       <div class="segmented language-switch" role="group" aria-label="Dil / Language">
         <button type="button" data-language="tr" aria-pressed="true" lang="tr">TR</button>
         <button type="button" data-language="en" aria-pressed="false" lang="en">EN</button>
@@ -116,6 +117,25 @@
         <div class="analysis-examples"><span data-i18n="examplesTitle">Keşfet:</span><button type="button" data-example="c">C</button><button type="button" data-example="am7">Am7</button><button type="button" data-example="cmaj7">Cmaj7</button><button type="button" data-example="cOverE">C/E</button><button type="button" data-example="c13">C13</button><button type="button" data-example="cOverSharpF">C/F♯</button><button type="button" data-example="cdim7">Cdim7</button><button type="button" data-example="emSharp11">Em(add9,♯11)</button></div>
       </section>
     </div>
+
+    <section class="progression-panel panel" aria-labelledby="progression-title">
+      <div class="result-heading"><div><p class="eyebrow" data-i18n="progressionEyebrow">AKORLARI BİR ARAYA GETİR</p><h2 id="progression-title" data-i18n="progressionTitle">Akor progresyonu</h2></div><span class="count-badge" id="progression-count">0 / 16</span></div>
+      <p class="progression-intro" data-i18n="progressionIntro">Klavyede bir akor oluştur, diziye ekle ve akorlar arasındaki ilişkileri keşfet.</p>
+      <div class="progression-toolbar"><div class="progression-current"><span class="small-label" data-i18n="currentChord">KLAVYEDEKİ AKOR</span><strong id="progression-current">—</strong></div><button type="button" class="button button-primary" id="progression-add" disabled data-i18n="addProgression">Diziye ekle</button><button type="button" class="button button-quiet" id="progression-clear" disabled data-i18n="clearProgression">Diziyi temizle</button></div>
+      <p class="progression-hint" id="progression-add-hint"></p>
+      <div class="progression-examples"><span data-i18n="progressionExamples">Örnek dizi ekle:</span><button type="button" data-progression="pop">C · G · Am · F</button><button type="button" data-progression="jazz">Dm7 · G7 · Cmaj7</button><button type="button" data-progression="minor">Am · Dm · E · Am</button></div>
+      <p class="progression-empty" id="progression-empty" data-i18n="progressionEmpty">Henüz akor yok. Klavyeden ekle veya bir örnek diziyle başla.</p>
+      <ol class="progression-list" id="progression-list" aria-label="Sıralı akorlar"></ol>
+      <div class="progression-analysis" id="progression-analysis" hidden>
+        <div class="progression-analysis-heading"><h3 data-i18n="possibleKeys">Olası tonaliteler</h3><label class="progression-key-picker"><span data-i18n="inspectKey">İncelenen tonalite</span><select id="progression-key"></select></label></div>
+        <p class="progression-key-summary" id="progression-key-summary"></p>
+        <div class="progression-key-results" id="progression-key-results" role="group" aria-label="Tonalite adayları"></div>
+        <div class="progression-reading"><p class="small-label" data-i18n="degreeSequence">DERECE DİZİSİ</p><p class="progression-degrees" id="progression-degrees"></p></div>
+        <ul class="progression-evidence" id="progression-evidence"></ul>
+        <p class="progression-context" data-i18n="progressionContext">Bu, majör ve minör tonaliteler arasında bir karşılaştırmadır. Ritim ve melodi olmadan tonalite kesinleşmez. Romen rakamları kök, akor niteliği ve yediliyi özetler; tam akor adı kartta kalır.</p>
+      </div>
+      <p class="progression-session" data-i18n="progressionSession">Dizi bu sekmede tutulur; sayfa yenilenince sıfırlanır.</p>
+    </section>
 
     <section class="scale-panel panel" aria-labelledby="scale-title">
       <div class="result-heading"><div><p class="eyebrow" data-i18n="scaleEyebrow">SESİN BAĞLAMINI KEŞFET</p><h2 id="scale-title" data-i18n="scaleTitle">Gam ve mod bulucu</h2></div><span class="count-badge" id="scale-count">0 uyumlu</span></div>

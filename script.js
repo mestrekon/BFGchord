@@ -71,7 +71,21 @@ function getSelectionSummary(selection, accidental = "sharp") {
 // TRANSLATIONS — visible text, dynamic summaries, and accessible names live here.
 const translations = {
   tr: {
-    pageTitle: "BFGchord | Gitar Akor Bulucu, Gam ve Mod Analizi", skip: "Klavyeye geç", version: "Gamlar ve modlar",
+    pageTitle: "BFGchord | Akor, Gam ve Progresyon Analizi", skip: "Klavyeye geç", version: "Akor progresyonları",
+    progressionEyebrow: "AKORLARI BİR ARAYA GETİR", progressionTitle: "Akor progresyonu", progressionIntro: "Klavyede bir akor oluştur, diziye ekle ve akorlar arasındaki ilişkileri keşfet.",
+    currentChord: "KLAVYEDEKİ AKOR", addProgression: "Diziye ekle", clearProgression: "Diziyi temizle", progressionExamples: "Örnek dizi ekle:",
+    progressionEmpty: "Henüz akor yok. Klavyeden ekle veya bir örnek diziyle başla.", possibleKeys: "Olası tonaliteler", inspectKey: "İncelenen tonalite", degreeSequence: "DERECE DİZİSİ",
+    progressionContext: "Bu, majör ve minör tonaliteler arasında bir karşılaştırmadır. Ritim ve melodi olmadan tonalite kesinleşmez. Romen rakamları kök, akor niteliği ve yediliyi özetler; tam akor adı kartta kalır.",
+    progressionSession: "Dizi bu sekmede tutulur; sayfa yenilenince sıfırlanır.", progressionNeedChord: "Eklemek için klavyede bir akor oluştur. Alternatif akor adlarından seçtiğin yorum kaydedilir.",
+    progressionReady: "Bu akorun adı ve perde konumları kaydedilir. Karttan klavyeye geri yükleyebilirsin.", progressionFull: "En fazla 16 akor ekleyebilirsin. Devam etmek için bir kartı kaldır.",
+    progressionList: "Sıralı akorlar", keyResults: "Tonalite adayları", keyModes: {major:"majör", minor:"minör"}, keyAutomatic: "Otomatik · en güçlü aday",
+    loadStep: "Klavyeye yükle", earlierStep: "Öne al", laterStep: "Sona al", removeStep: "Kaldır",
+    stepAction: (number, name, action) => `${number}. akor, ${name}: ${action}`, progressionAdded: name => `${name} diziye eklendi.`, progressionLoaded: name => `${name} klavyeye yüklendi.`,
+    progressionChanged: "Akor dizisi güncellendi.", progressionCleared: "Akor dizisi temizlendi.", progressionSingle: "Dereceleri görebilirsin; karşılaştırma için en az iki akor ekle.",
+    keyCoverage: (name, fits, total) => `${name} · ${fits}/${total} akor uyumlu`, keyPartial: "Hiçbir aday bütün akorları açıklamıyor; dışarıdaki sesler kartlarda belirtiliyor.",
+    keyAmbiguous: "Birden fazla aday aynı sırada. Tonal merkezi duyarak değerlendir.", keyFits: "Sesler tonalite içinde", harmonicFit: "Harmonik minör ile uyumlu", stepOutside: notes => `Tonalite dışında: ${notes}`,
+    startsTonic: "Dizi tonik akoruyla başlıyor.", endsTonic: "Son akor tonik.", dominantTonic: (from, to) => `${from}–${to}. akor: dominant–tonik hareketi (V–I / V–i).`,
+    twoFiveOne: (from, to) => `${from}–${to}. akor: ii–V–I tipi hareket.`, noKeyEvidence: "Belirgin bir tonik kapanışı yok. Sıralama, ses uyumuna ve akor köklerine dayanıyor.",
     eyebrow: "GİTAR ÇALIŞMA ALANI", title: "Her perde, yeni bir fikir.", intro: "24 perdeli gitar klavyesinde akorları bul; gamları, modları ve nota aralıklarını keşfet.",
     tuning: "STANDART AKORT", fretboard: "Gitar klavyesi", fretCount: "24 perde", showNotes: "Nota adları",
     accidentalLabel: "Nota yazımı", sharp: "Diyez", flat: "Bemol", boardRegion: "Gitar klavyesi, yatay kaydırılabilir",
@@ -121,7 +135,21 @@ const translations = {
     cleared: "Tüm teller susturuldu.", opened: "Tüm teller açık.", exampleLoaded: "Örnek şekil yüklendi.", updated: "Görünüm güncellendi."
   },
   en: {
-    pageTitle: "BFGchord | Guitar Chord Finder, Scales & Modes", skip: "Skip to fretboard", version: "Scales & modes",
+    pageTitle: "BFGchord | Chord, Scale & Progression Analysis", skip: "Skip to fretboard", version: "Chord progressions",
+    progressionEyebrow: "CONNECT YOUR CHORDS", progressionTitle: "Chord progression", progressionIntro: "Build a chord on the fretboard, add it to a sequence, and explore how the chords relate.",
+    currentChord: "CURRENT FRETBOARD CHORD", addProgression: "Add to sequence", clearProgression: "Clear sequence", progressionExamples: "Append an example:",
+    progressionEmpty: "No chords yet. Add one from the fretboard or start with an example.", possibleKeys: "Possible keys", inspectKey: "Inspected key", degreeSequence: "DEGREE SEQUENCE",
+    progressionContext: "This compares major and minor keys. Rhythm and melody are needed to establish a key. Roman numerals summarize root, quality, and seventh; cards retain the full chord symbol.",
+    progressionSession: "The sequence stays in this tab and resets when the page reloads.", progressionNeedChord: "Build a chord on the fretboard to add it. Your selected alternative interpretation is saved.",
+    progressionReady: "The chord interpretation and fret positions are saved together. Load them back from the card.", progressionFull: "You can add up to 16 chords. Remove a card to continue.",
+    progressionList: "Ordered chords", keyResults: "Key candidates", keyModes: {major:"major", minor:"minor"}, keyAutomatic: "Automatic · strongest candidate",
+    loadStep: "Load on fretboard", earlierStep: "Move earlier", laterStep: "Move later", removeStep: "Remove",
+    stepAction: (number, name, action) => `Chord ${number}, ${name}: ${action}`, progressionAdded: name => `${name} added to the sequence.`, progressionLoaded: name => `${name} loaded on the fretboard.`,
+    progressionChanged: "Chord sequence updated.", progressionCleared: "Chord sequence cleared.", progressionSingle: "Degrees are available; add at least two chords to compare keys.",
+    keyCoverage: (name, fits, total) => `${name} · ${fits}/${total} chords fit`, keyPartial: "No candidate explains every chord; outside pitches are shown on each card.",
+    keyAmbiguous: "Multiple candidates share the same rank. Assess the tonal centre by listening.", keyFits: "Pitches within key", harmonicFit: "Fits harmonic minor", stepOutside: notes => `Outside key: ${notes}`,
+    startsTonic: "The sequence starts on the tonic chord.", endsTonic: "The last chord is the tonic.", dominantTonic: (from, to) => `Chords ${from}–${to}: dominant–tonic motion (V–I / V–i).`,
+    twoFiveOne: (from, to) => `Chords ${from}–${to}: ii–V–I type motion.`, noKeyEvidence: "No clear tonic arrival. Ranking uses pitch fit and chord roots.",
     eyebrow: "GUITAR WORKSPACE", title: "Every fret, a new idea.", intro: "Find guitar chords on a 24-fret interactive fretboard. Explore scales, modes, notes, and intervals.",
     tuning: "STANDARD TUNING", fretboard: "Guitar fretboard", fretCount: "24 frets", showNotes: "Note names",
     accidentalLabel: "Note spelling", sharp: "Sharps", flat: "Flats", boardRegion: "Guitar fretboard, scroll horizontally",
@@ -180,6 +208,8 @@ const state = {
   accidental: "sharp",
   showNotes: true,
   analysisChoice: null,
+  currentChord: null, loadedInterpretation: null,
+  progression: [], progressionNextId: 1, progressionKey: null,
   scaleRoot: "all", scaleFamily: "all", scaleChoice: null, pinnedScale: null, activeScale: null, showScale: false, showAllScales: false,
   scaleMenuOpen: false, scaleQuery: "", scaleMenuIds: [], scaleMenuCursor: 0,
   focus: { stringIndex: 0, fret: 0 }
@@ -220,7 +250,14 @@ const elements = {
   selectSuggestedScale: document.querySelector("#select-suggested-scale"),
   scalePicker: document.querySelector(".board-scale-picker"), boardScaleValue: document.querySelector("#board-scale-value"),
   scaleMenu: document.querySelector("#board-scale-menu"), scaleSearch: document.querySelector("#board-scale-search"),
-  scaleSearchStatus: document.querySelector("#board-scale-search-status"), scaleOptions: document.querySelector("#board-scale-options")
+  scaleSearchStatus: document.querySelector("#board-scale-search-status"), scaleOptions: document.querySelector("#board-scale-options"),
+  progressionCurrent: document.querySelector("#progression-current"), progressionAdd: document.querySelector("#progression-add"),
+  progressionClear: document.querySelector("#progression-clear"), progressionHint: document.querySelector("#progression-add-hint"),
+  progressionCount: document.querySelector("#progression-count"), progressionEmpty: document.querySelector("#progression-empty"),
+  progressionList: document.querySelector("#progression-list"), progressionAnalysis: document.querySelector("#progression-analysis"),
+  progressionKey: document.querySelector("#progression-key"), progressionSummary: document.querySelector("#progression-key-summary"),
+  progressionKeys: document.querySelector("#progression-key-results"), progressionDegrees: document.querySelector("#progression-degrees"),
+  progressionEvidence: document.querySelector("#progression-evidence")
 };
 
 const exampleShapes = Object.freeze({
@@ -353,12 +390,16 @@ function updateSummary() {
 
 function updateAnalysis(summary, scaleSearch = ScaleAnalyzer.search(summary.notes, {preferredRoot:summary.bass?.pitchClass ?? null})) {
   const analysis = ChordAnalyzer.analyzeWithContext(summary.notes, scaleSearch.matches, state.scaleChoice);
-  const matched = analysis.status === "matched";
+  // A card restores the exact interpretation saved with this fingering, even
+  // when the scale filters have changed since it was captured.
+  if (state.loadedInterpretation) analysis.candidates = [state.loadedInterpretation, ...analysis.candidates.filter(candidate => candidate.id !== state.loadedInterpretation.id)];
+  const matched = analysis.candidates.length > 0;
   elements.analysisEmpty.hidden = matched;
   elements.analysisContent.hidden = !matched;
   elements.matchBadge.hidden = !matched;
   elements.alternatives.setAttribute("aria-label", t("alternativesLabel"));
   if (!matched) {
+    state.currentChord = null;
     // Clear stale result text, including content hidden from the visual layout.
     elements.chordName.textContent = "";
     elements.chordQuality.textContent = "";
@@ -390,10 +431,12 @@ function updateAnalysis(summary, scaleSearch = ScaleAnalyzer.search(summary.note
     }
     elements.analysisMessage.textContent = t(title);
     elements.analysisDetail.textContent = detail;
+    updateProgression();
     return;
   }
   const candidate = analysis.candidates.find(chord => chord.id === state.analysisChoice) ?? analysis.candidates[0];
   state.analysisChoice = candidate.id;
+  state.currentChord = candidate;
   elements.chordName.textContent = ChordAnalyzer.formatName(candidate, state.accidental, false);
   elements.chordQuality.textContent = candidate.template.names[state.language];
   elements.matchBadge.textContent = t(candidate.method === "derived" ? candidate.contextId ? "modeDerived" : "intervalDerived" : candidate.externalBass ? "slashMatch" : candidate.omitted.length ? "omittedMatch" : "exactMatch");
@@ -441,6 +484,100 @@ function updateAnalysis(summary, scaleSearch = ScaleAnalyzer.search(summary.note
   });
   elements.alternatives.replaceChildren(alternatives);
   elements.alternativesSection.hidden = analysis.candidates.length < 2;
+  updateProgression();
+}
+
+const progressionLimit = 16;
+const progressionExamples = Object.freeze({
+  pop: [ [[0,1,0,2,3,null], "major"], [[3,0,0,0,2,3], "major"], [[0,1,2,2,0,null], "minor"], [[1,1,2,3,3,1], "major"] ],
+  jazz: [ [[1,1,2,0,null,null], "minor7"], [[1,0,0,0,2,3], "dominant7"], [[0,0,0,2,3,null], "major7"] ],
+  minor: [ [[0,1,2,2,0,null], "minor"], [[1,3,2,0,null,null], "minor"], [[0,0,1,2,2,0], "major"], [[0,1,2,2,0,null], "minor"] ]
+});
+
+function progressionEntry(selection, chord) {
+  return { id: state.progressionNextId++, selection: [...selection], chord,
+    pitchClasses: getSelectionSummary(selection).pitchClasses };
+}
+
+function keyName(key) {
+  return `${ChordAnalyzer.getPitchName(key.root, state.accidental)} ${t("keyModes")[key.mode]}`;
+}
+
+function updateProgression() {
+  const entries = state.progression;
+  const full = entries.length >= progressionLimit;
+  elements.progressionCurrent.textContent = state.currentChord ? ChordAnalyzer.formatName(state.currentChord, state.accidental) : "—";
+  elements.progressionAdd.disabled = !state.currentChord || full;
+  elements.progressionClear.disabled = !entries.length;
+  elements.progressionCount.textContent = `${entries.length} / ${progressionLimit}`;
+  elements.progressionHint.textContent = t(full ? "progressionFull" : state.currentChord ? "progressionReady" : "progressionNeedChord");
+  elements.progressionEmpty.hidden = entries.length > 0;
+  elements.progressionAnalysis.hidden = entries.length === 0;
+  elements.progressionList.setAttribute("aria-label", t("progressionList"));
+  elements.progressionKeys.setAttribute("aria-label", t("keyResults"));
+  document.querySelectorAll("[data-progression]").forEach(button => {
+    button.disabled = entries.length + progressionExamples[button.dataset.progression].length > progressionLimit;
+  });
+  const analysis = ProgressionAnalyzer.analyze(entries.map(entry => ({ root: entry.chord.root, tones: entry.chord.template.tones, pitchClasses: entry.pitchClasses })));
+  const chosen = analysis.candidates.find(key => key.id === state.progressionKey) ?? analysis.candidates[0];
+  const options = document.createDocumentFragment();
+  const automatic = makeElement("option", "", t("keyAutomatic"));
+  automatic.value = "";
+  options.append(automatic);
+  ProgressionAnalyzer.keys.forEach(key => {
+    const option = makeElement("option", "", keyName(key));
+    option.value = key.id;
+    options.append(option);
+  });
+  elements.progressionKey.replaceChildren(options);
+  elements.progressionKey.value = state.progressionKey ?? "";
+  const cards = document.createDocumentFragment();
+  entries.forEach((entry, index) => {
+    const name = ChordAnalyzer.formatName(entry.chord, state.accidental);
+    const step = chosen.steps[index];
+    const card = makeElement("li", "progression-card");
+    card.classList.toggle("has-outside", step.outside.length > 0);
+    card.dataset.step = entry.id;
+    const heading = makeElement("div", "progression-card-heading");
+    heading.append(makeElement("span", "progression-index", index + 1), makeElement("strong", "progression-chord", name), makeElement("span", "progression-roman", step.roman));
+    const fit = step.outside.length ? t("stepOutside", step.outside.map(pitch => ChordAnalyzer.getPitchName(pitch, state.accidental)).join(" · ")) : t(step.variant === "harmonicMinor" ? "harmonicFit" : "keyFits");
+    const actions = makeElement("div", "progression-card-actions");
+    [ ["load", "loadStep"], ["earlier", "earlierStep"], ["later", "laterStep"], ["remove", "removeStep"] ].forEach(([action, label]) => {
+      const button = makeElement("button", "", t(label));
+      button.type = "button";
+      button.dataset.stepAction = action;
+      button.setAttribute("aria-label", t("stepAction", index + 1, name, t(label)));
+      button.disabled = action === "earlier" && index === 0 || action === "later" && index === entries.length - 1;
+      actions.append(button);
+    });
+    card.append(heading, makeElement("p", "progression-fit", fit), actions);
+    cards.append(card);
+  });
+  elements.progressionList.replaceChildren(cards);
+  elements.progressionKeys.replaceChildren();
+  elements.progressionEvidence.replaceChildren();
+  elements.progressionDegrees.textContent = "";
+  elements.progressionSummary.textContent = "";
+  if (!chosen) return;
+  elements.progressionDegrees.textContent = chosen.steps.map(step => step.roman).join(" · ");
+  let summary = t("keyCoverage", keyName(chosen), chosen.fitCount, entries.length);
+  if (entries.length < 2) summary += ` · ${t("progressionSingle")}`;
+  else if (analysis.candidates[0].fitCount < entries.length) summary += ` · ${t("keyPartial")}`;
+  else if (!state.progressionKey && analysis.candidates[0].score === analysis.candidates[1].score && analysis.candidates[0].fitCount === analysis.candidates[1].fitCount) summary += ` · ${t("keyAmbiguous")}`;
+  elements.progressionSummary.textContent = summary;
+  const visible = analysis.candidates.slice(0, 6);
+  if (!visible.some(key => key.id === chosen.id)) visible.splice(5, 1, chosen);
+  visible.forEach(key => {
+    const button = makeElement("button", "progression-key-result");
+    button.type = "button";
+    button.dataset.key = key.id;
+    button.setAttribute("aria-pressed", String(key.id === chosen.id));
+    button.append(makeElement("span", "", keyName(key)), makeElement("small", "", `${key.fitCount} / ${entries.length}`));
+    button.setAttribute("aria-label", t("keyCoverage", keyName(key), key.fitCount, entries.length));
+    elements.progressionKeys.append(button);
+  });
+  chosen.evidence.forEach(item => elements.progressionEvidence.append(makeElement("li", "", t(item.type, item.from + 1, item.to + 1))));
+  if (!chosen.evidence.length) elements.progressionEvidence.append(makeElement("li", "", t("noKeyEvidence")));
 }
 
 function scaleName(scale) {
@@ -643,6 +780,7 @@ function selectMenuScale(id) {
     state.pinnedScale = null;
     state.scaleChoice = null;
     state.analysisChoice = null;
+    state.loadedInterpretation = null;
     updateSummary();
     announce(t("updated"));
   }
@@ -654,6 +792,7 @@ function chooseScale(id) {
   state.pinnedScale = id;
   state.scaleChoice = id;
   state.analysisChoice = null;
+  state.loadedInterpretation = null;
   state.showScale = true;
   savePreferences();
   updateSummary();
@@ -689,9 +828,10 @@ function announce(message) {
   elements.status.textContent = `${message} ${description}`;
 }
 
-function setSelection(selection, message) {
+function setSelection(selection, message, interpretation = null) {
   state.selection = [...selection];
-  state.analysisChoice = null;
+  state.loadedInterpretation = interpretation;
+  state.analysisChoice = interpretation?.id ?? null;
   state.scaleChoice = null;
   state.showAllScales = false;
   updateBoard();
@@ -705,6 +845,7 @@ elements.board.addEventListener("click", event => {
   const { stringIndex, fret } = readPosition(button);
   const nextFret = fret !== null && state.selection[stringIndex] === fret ? null : fret;
   state.selection = withStringFret(state.selection, stringIndex, nextFret);
+  state.loadedInterpretation = null;
   state.analysisChoice = null;
   state.scaleChoice = null;
   state.showAllScales = false;
@@ -757,6 +898,7 @@ elements.alternatives.addEventListener("click", event => {
   const button = event.target.closest("button[data-candidate]");
   if (!button) return;
   state.analysisChoice = button.dataset.candidate;
+  if (state.loadedInterpretation?.id !== state.analysisChoice) state.loadedInterpretation = null;
   updateAnalysis(getSelectionSummary(state.selection, state.accidental));
   // Re-rendering must keep the selected interpretation reachable by keyboard.
   elements.alternatives.querySelector(`[data-candidate="${state.analysisChoice}"]`).focus({ preventScroll: true });
@@ -814,6 +956,7 @@ elements.scalePicker.addEventListener("focusout", event => {
     state.scaleChoice = null;
     state.pinnedScale = null;
     state.analysisChoice = null;
+    state.loadedInterpretation = null;
     state.showAllScales = false;
     updateSummary(); updateBoard(); announce(t("updated"));
   });
@@ -838,6 +981,73 @@ elements.showNotes.addEventListener("change", () => {
   state.showNotes = elements.showNotes.checked;
   savePreferences(); updateBoard();
 });
+elements.progressionAdd.addEventListener("click", () => {
+  if (!state.currentChord || state.progression.length >= progressionLimit) return;
+  const entry = progressionEntry(state.selection, state.currentChord);
+  state.progression.push(entry);
+  updateProgression();
+  elements.status.textContent = t("progressionAdded", ChordAnalyzer.formatName(entry.chord, state.accidental));
+});
+elements.progressionClear.addEventListener("click", () => {
+  state.progression = [];
+  state.progressionKey = null;
+  updateProgression();
+  elements.status.textContent = t("progressionCleared");
+});
+document.querySelectorAll("[data-progression]").forEach(button => {
+  button.addEventListener("click", () => {
+    const example = progressionExamples[button.dataset.progression];
+    if (state.progression.length + example.length > progressionLimit) return;
+    const entries = example.map(([selection, templateId]) => {
+      const result = ChordAnalyzer.analyze(getSelectedNotes(selection));
+      const chord = result.candidates.find(candidate => candidate.template.id === templateId);
+      return progressionEntry(selection, chord);
+    });
+    state.progression.push(...entries);
+    updateProgression();
+    elements.status.textContent = t("progressionChanged");
+  });
+});
+elements.progressionList.addEventListener("click", event => {
+  const button = event.target.closest("[data-step-action]");
+  if (!button) return;
+  const id = Number(button.closest("[data-step]").dataset.step);
+  const index = state.progression.findIndex(entry => entry.id === id);
+  if (index < 0) return;
+  const entry = state.progression[index];
+  const action = button.dataset.stepAction;
+  if (action === "load") {
+    setSelection(entry.selection, t("progressionLoaded", ChordAnalyzer.formatName(entry.chord, state.accidental)), entry.chord);
+    elements.board.querySelector(`[data-string="${state.focus.stringIndex}"][data-fret="${state.focus.fret === null ? "mute" : state.focus.fret}"]`).focus({ preventScroll: true });
+    elements.scroll.scrollIntoView({ block: "center" });
+    return;
+  }
+  if (action === "remove") state.progression.splice(index, 1);
+  else {
+    const next = index + (action === "earlier" ? -1 : 1);
+    if (next < 0 || next >= state.progression.length) return;
+    [state.progression[index], state.progression[next]] = [state.progression[next], state.progression[index]];
+  }
+  updateProgression();
+  // Rebuilding cards must not drop keyboard users back to the document body.
+  const focusEntry = state.progression.find(item => item.id === id) ?? state.progression[Math.min(index, state.progression.length - 1)];
+  const nextAction = action === "remove" ? "remove" : "load";
+  const focusButton = focusEntry ? elements.progressionList.querySelector(`[data-step="${focusEntry.id}"] [data-step-action="${nextAction}"]`) : elements.progressionAdd.disabled ? document.querySelector("[data-progression]") : elements.progressionAdd;
+  focusButton.focus({ preventScroll: true });
+  elements.status.textContent = t("progressionChanged");
+});
+elements.progressionKey.addEventListener("change", () => {
+  state.progressionKey = elements.progressionKey.value || null;
+  updateProgression();
+});
+elements.progressionKeys.addEventListener("click", event => {
+  const button = event.target.closest("[data-key]");
+  if (!button) return;
+  state.progressionKey = button.dataset.key;
+  updateProgression();
+  elements.progressionKeys.querySelector(`[data-key="${state.progressionKey}"]`).focus({ preventScroll: true });
+});
+
 window.addEventListener("resize", updateBoard);
 window.visualViewport?.addEventListener("resize", () => {
   if (state.scaleMenuOpen) positionScaleMenu();
