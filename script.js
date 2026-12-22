@@ -99,10 +99,42 @@ function adaptStandardShape(selection, tuningId = "standard") {
   });
 }
 
+// Persist the fingering and a stable interpretation reference, rather than a
+// serialized analyzer object. Rebuild the exact interpretation before loading.
+function captureChordSnapshot(selection, chord, tuningId, accidental) {
+  return { selection: [...selection], tuningId, chordId: chord.id,
+    contextId: chord.contextId ?? null, accidental, label: ChordAnalyzer.formatName(chord, accidental) };
+}
+
+function restoreChordSnapshot(snapshot) {
+  getTuning(snapshot.tuningId);
+  const notes = getSelectedNotes(snapshot.selection, snapshot.accidental, snapshot.tuningId);
+  const modes = ScaleAnalyzer.search(notes).matches;
+  let chord = ChordAnalyzer.getInterpretations(notes, modes, snapshot.contextId, snapshot.accidental).candidates.find(candidate => candidate.id === snapshot.chordId);
+  // An older saved reading may no longer be in the shortened display list.
+  if (!chord) chord = ChordAnalyzer.analyze(notes).candidates.find(candidate => candidate.id === snapshot.chordId);
+  if (!chord) chord = ChordAnalyzer.analyzeWithContext(notes, modes, snapshot.contextId).candidates.find(candidate => candidate.id === snapshot.chordId);
+  if (!chord) throw new RangeError("Saved interpretation is unavailable.");
+  return { selection: [...snapshot.selection], tuningId: snapshot.tuningId, chord,
+    pitchClasses: getSelectionSummary(snapshot.selection, snapshot.accidental, snapshot.tuningId).pitchClasses };
+}
+
 // TRANSLATIONS — visible text, dynamic summaries, and accessible names live here.
 const translations = {
   tr: {
-    pageTitle: "BFGchord | Akor, Gam ve Progresyon Analizi", skip: "Klavyeye geç", version: "Akor yorumları",
+    pageTitle: "BFGchord | Akor, Gam ve Progresyon Analizi", skip: "Klavyeye geç", version: "Kayıt kitaplığı",
+    savedLibrary: "Kaydedilenler", libraryEyebrow: "MÜZİK DEFTERİN", libraryTitle: "Kaydedilen akorlar ve progresyonlar", closeLibrary: "Kapat",
+    libraryLocal: "Kayıtlar bu cihaz ve tarayıcıda saklanır. Tarayıcı verilerini temizlemek kayıtları siler; cihazlar arasında eşitlenmez.",
+    libraryAll: "Tümü", libraryChords: "Akorlar", libraryProgressions: "Progresyonlar", libraryFilters: "Kayıt türü",
+    libraryEmpty: "Henüz kayıt yok. Akor analizi bölümünden bir akoru veya progresyon bölümünden dizini kaydet.", libraryFilterEmpty: "Bu türde henüz kayıt yok.",
+    libraryCapacity: (count, limit) => `${count} / ${limit} kayıt`, librarySteps: count => `${count} akor`, libraryChord: "Akor", libraryProgression: "Progresyon",
+    saveChord: "Akoru kaydet", saveProgression: "Diziyi kaydet", libraryName: "Kayıt adı", libraryCancel: "Vazgeç", librarySave: "Kaydet",
+    libraryRename: "Adını değiştir", libraryDelete: "Sil", undoLibraryDelete: "Silme işlemini geri al", libraryLoad: "Klavyeye yükle", libraryAppend: "Diziye ekle",
+    librarySaveChord: "Akoru kaydet", librarySaveProgression: "Progresyonu kaydet", libraryRenameTitle: "Kayıt adını değiştir",
+    librarySaved: name => `“${name}” kaydedildi. Üst menüdeki Kaydedilenler bölümünden açabilirsin.`, libraryRenamed: name => `Kayıt adı “${name}” oldu.`,
+    libraryDeleted: name => `“${name}” silindi. Bu oturumda son silme işlemini geri alabilirsin.`, libraryRestored: "Silinen kayıt geri alındı.",
+    libraryAppended: name => `“${name}” mevcut dizinin sonuna eklendi.`, libraryAction: (name, action) => `${name}: ${action}`,
+    libraryErrors: { read: "Tarayıcı kayıt alanına erişilemiyor. Kayıt için bu siteye depolama izni ver.", format: "Mevcut kayıt verisi okunamıyor. Verinin üzerine yazılmadı.", write: "Kayıt saklanamadı. Tarayıcının depolama iznini ve boş alanını kontrol et.", space: "Kayıt alanı sınırına ulaşıldı. Eski bir kaydı silerek tekrar dene.", limit: "En fazla 100 kayıt saklayabilirsin. Önce bir kaydı sil.", duplicate: "Bu türde aynı adla bir kayıt var. Farklı bir ad yaz.", title: "1–80 karakterlik bir kayıt adı yaz.", missing: "Bu kayıt başka bir sekmede kaldırılmış olabilir. Liste güncellendi.", unavailable: "Bu kaydın akort veya akor yorumu yüklenemedi. Kayıt değiştirilmedi.", full: "Bu progresyon 16 akor sınırını aşıyor. Mevcut diziden birkaç akor kaldırıp tekrar dene." },
     tuningLabel: "GİTAR AKORDU", tuningOrder: "6. telden 1. tele", tuningHint: "Akort değişince seçili perdeler korunur; sesler yeniden hesaplanır.",
     tuningChanged: name => `Akort: ${name}. Seçili perde konumları korundu.`,
     exampleTuningHint: "Örnek şekiller ve diziler, aynı sesleri verecek şekilde seçilen akort için uyarlanır.",
@@ -110,7 +142,7 @@ const translations = {
     currentChord: "KLAVYEDEKİ AKOR", addProgression: "Diziye ekle", clearProgression: "Diziyi temizle", progressionExamples: "Örnek dizi ekle:",
     progressionEmpty: "Henüz akor yok. Klavyeden ekle veya bir örnek diziyle başla.", possibleKeys: "Olası tonaliteler", inspectKey: "İncelenen tonalite", degreeSequence: "DERECE DİZİSİ",
     progressionContext: "Bu, majör ve minör tonaliteler arasında bir karşılaştırmadır. Ritim ve melodi olmadan tonalite kesinleşmez. Romen rakamları kök, akor niteliği ve yediliyi özetler; tam akor adı kartta kalır.",
-    progressionSession: "Dizi bu sekmede tutulur; sayfa yenilenince sıfırlanır.", progressionNeedChord: "Eklemek için klavyede bir akor oluştur. Alternatif akor adlarından seçtiğin yorum kaydedilir.",
+    progressionSession: "Tekrar açmak için dizini kaydet. Kaydedilenler üst menüde bulunur; kaydedilmemiş çalışma sayfa yenilenince sıfırlanır.", progressionNeedChord: "Eklemek için klavyede bir akor oluştur. Alternatif akor adlarından seçtiğin yorum kaydedilir.",
     progressionReady: "Bu akorun adı ve perde konumları kaydedilir. Karttan klavyeye geri yükleyebilirsin.", progressionFull: "En fazla 16 akor ekleyebilirsin. Devam etmek için bir kartı kaldır.",
     progressionList: "Sıralı akorlar", keyResults: "Tonalite adayları", keyModes: {major:"majör", minor:"minör"}, keyAutomatic: "Otomatik · en güçlü aday",
     loadStep: "Klavyeye yükle", earlierStep: "Öne al", laterStep: "Sona al", removeStep: "Kaldır",
@@ -172,7 +204,19 @@ const translations = {
     cleared: "Tüm teller susturuldu.", opened: "Tüm teller açık.", exampleLoaded: "Örnek şekil yüklendi.", updated: "Görünüm güncellendi."
   },
   en: {
-    pageTitle: "BFGchord | Chord, Scale & Progression Analysis", skip: "Skip to fretboard", version: "Chord interpretations",
+    pageTitle: "BFGchord | Chord, Scale & Progression Analysis", skip: "Skip to fretboard", version: "Saved library",
+    savedLibrary: "Saved library", libraryEyebrow: "YOUR MUSIC NOTEBOOK", libraryTitle: "Saved chords and progressions", closeLibrary: "Close",
+    libraryLocal: "Saved in this browser on this device. Clearing browser data removes your library; it does not sync between devices.",
+    libraryAll: "All", libraryChords: "Chords", libraryProgressions: "Progressions", libraryFilters: "Saved item type",
+    libraryEmpty: "Nothing saved yet. Save a chord from Chord analysis or a sequence from Chord progression.", libraryFilterEmpty: "No saved items of this type yet.",
+    libraryCapacity: (count, limit) => `${count} / ${limit} saved`, librarySteps: count => `${count} chords`, libraryChord: "Chord", libraryProgression: "Progression",
+    saveChord: "Save chord", saveProgression: "Save sequence", libraryName: "Name", libraryCancel: "Cancel", librarySave: "Save",
+    libraryRename: "Rename", libraryDelete: "Delete", undoLibraryDelete: "Undo deletion", libraryLoad: "Load on fretboard", libraryAppend: "Add to sequence",
+    librarySaveChord: "Save chord", librarySaveProgression: "Save progression", libraryRenameTitle: "Rename saved item",
+    librarySaved: name => `“${name}” saved. Open it from Saved library in the header.`, libraryRenamed: name => `Renamed to “${name}”.`,
+    libraryDeleted: name => `“${name}” deleted. You can undo the last deletion during this session.`, libraryRestored: "Deleted item restored.",
+    libraryAppended: name => `“${name}” appended to the current sequence.`, libraryAction: (name, action) => `${name}: ${action}`,
+    libraryErrors: { read: "Browser storage is unavailable. Allow storage for this site to save items.", format: "Existing saved data could not be read. It has not been overwritten.", write: "Could not save. Check browser storage permissions and available space.", space: "Storage limit reached. Delete an old item and try again.", limit: "You can keep up to 100 saved items. Delete one first.", duplicate: "An item of this type already has that name. Choose a different name.", title: "Enter a name with 1–80 characters.", missing: "This item may have been removed in another tab. The list has been refreshed.", unavailable: "The saved tuning or chord interpretation could not be restored. The item has not been changed.", full: "Adding this progression would exceed 16 chords. Remove some current steps and try again." },
     tuningLabel: "GUITAR TUNING", tuningOrder: "String 6 to string 1", tuningHint: "Changing tuning keeps the selected frets and recalculates their pitches.",
     tuningChanged: name => `Tuning: ${name}. Selected fret positions preserved.`,
     exampleTuningHint: "Example shapes and sequences adapt to the selected tuning while retaining the same pitches.",
@@ -180,7 +224,7 @@ const translations = {
     currentChord: "CURRENT FRETBOARD CHORD", addProgression: "Add to sequence", clearProgression: "Clear sequence", progressionExamples: "Append an example:",
     progressionEmpty: "No chords yet. Add one from the fretboard or start with an example.", possibleKeys: "Possible keys", inspectKey: "Inspected key", degreeSequence: "DEGREE SEQUENCE",
     progressionContext: "This compares major and minor keys. Rhythm and melody are needed to establish a key. Roman numerals summarize root, quality, and seventh; cards retain the full chord symbol.",
-    progressionSession: "The sequence stays in this tab and resets when the page reloads.", progressionNeedChord: "Build a chord on the fretboard to add it. Your selected alternative interpretation is saved.",
+    progressionSession: "Save your sequence to reopen it from Saved library in the header. Unsaved work resets when the page reloads.", progressionNeedChord: "Build a chord on the fretboard to add it. Your selected alternative interpretation is saved.",
     progressionReady: "The chord interpretation and fret positions are saved together. Load them back from the card.", progressionFull: "You can add up to 16 chords. Remove a card to continue.",
     progressionList: "Ordered chords", keyResults: "Key candidates", keyModes: {major:"major", minor:"minor"}, keyAutomatic: "Automatic · strongest candidate",
     loadStep: "Load on fretboard", earlierStep: "Move earlier", laterStep: "Move later", removeStep: "Remove",
@@ -272,6 +316,12 @@ try {
 } catch { /* Missing, blocked, or malformed storage: use the defaults. */ }
 
 const elements = {
+  libraryToggle: document.querySelector("#library-toggle"), libraryPanel: document.querySelector("#saved-library"), libraryCount: document.querySelector("#library-count"),
+  libraryFilters: document.querySelector("#library-filters"), libraryList: document.querySelector("#library-list"), libraryEmpty: document.querySelector("#library-empty"),
+  libraryCapacity: document.querySelector("#library-capacity"), libraryNotice: document.querySelector("#library-notice"), libraryUndo: document.querySelector("#library-undo"),
+  libraryDialog: document.querySelector("#library-dialog"), libraryForm: document.querySelector("#library-form"), libraryName: document.querySelector("#library-name"),
+  libraryDialogTitle: document.querySelector("#library-dialog-title"), libraryPreview: document.querySelector("#library-dialog-preview"), libraryFormError: document.querySelector("#library-form-error"),
+  saveChord: document.querySelector("#save-chord"), saveProgression: document.querySelector("#save-progression"),
   tuningSelect: document.querySelector("#tuning-select"), tuningNotes: document.querySelector("#tuning-notes"),
   board: document.querySelector("#fretboard"), scroll: document.querySelector("#fretboard-scroll"),
   selectedNotes: document.querySelector("#selected-notes"), empty: document.querySelector("#selection-empty"),
@@ -307,6 +357,11 @@ const elements = {
   progressionKeys: document.querySelector("#progression-key-results"), progressionDegrees: document.querySelector("#progression-degrees"),
   progressionEvidence: document.querySelector("#progression-evidence")
 };
+
+// Access storage lazily: even the localStorage getter can throw in a restricted
+// browser. A failed write must never be presented as a successful save.
+const libraryStorage = { getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) };
+const library = { data: SavedLibrary.read(libraryStorage), open: false, filter: "all", message: null, deleted: null, pending: null };
 
 const exampleShapes = Object.freeze({
   em: [0, 0, 0, 2, 2, 0], c: [0, 1, 0, 2, 3, null], am7: [0, 1, 0, 2, 0, null],
@@ -554,6 +609,119 @@ const progressionExamples = Object.freeze({
   minor: [ [[0,1,2,2,0,null], "minor"], [[1,3,2,0,null,null], "minor"], [[0,0,1,2,2,0], "major"], [[0,1,2,2,0,null], "minor"] ]
 });
 
+function libraryMessage(key, ...args) {
+  library.message = { key, args };
+}
+
+function renderSavedLibrary() {
+  const { items, error } = library.data;
+  elements.libraryCount.textContent = error ? "—" : items.length;
+  elements.libraryToggle.setAttribute("aria-expanded", String(library.open));
+  elements.libraryPanel.hidden = !library.open;
+  if (!library.open) return;
+  elements.libraryFilters.setAttribute("aria-label", t("libraryFilters"));
+  elements.libraryList.setAttribute("aria-label", t("libraryTitle"));
+  elements.libraryFilters.querySelectorAll("[data-library-filter]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.libraryFilter === library.filter)));
+  elements.libraryCapacity.textContent = error ? "" : t("libraryCapacity", items.length, SavedLibrary.limit);
+  elements.libraryNotice.textContent = error ? t("libraryErrors")[error] : library.message?.error ? t("libraryErrors")[library.message.error] : library.message ? t(library.message.key, ...library.message.args) : "";
+  elements.libraryUndo.hidden = !library.deleted;
+  const visible = items.filter(item => library.filter === "all" || item.kind === library.filter).sort((a, b) => b.updatedAt - a.updatedAt);
+  elements.libraryEmpty.hidden = !!error || visible.length > 0;
+  elements.libraryEmpty.textContent = t(items.length ? "libraryFilterEmpty" : "libraryEmpty");
+  const cards = document.createDocumentFragment();
+  visible.forEach(item => {
+    const card = makeElement("li", "library-card");
+    card.dataset.libraryId = item.id;
+    const heading = makeElement("div", "library-card-heading");
+    heading.append(makeElement("span", "quiet-tag", t(item.kind === "chord" ? "libraryChord" : "libraryProgression")), makeElement("h3", "", item.title));
+    const symbols = item.steps.map(step => step.label).join(" → ");
+    const tunings = [...new Set(item.steps.map(step => Tunings.find(tuning => tuning.id === step.tuningId)?.names[state.language] ?? step.tuningId))];
+    const details = [item.kind === "progression" ? t("librarySteps", item.steps.length) : "", tunings.join(" / ")].filter(Boolean).join(" · ");
+    const actions = makeElement("div", "library-card-actions");
+    [["load", item.kind === "chord" ? "libraryLoad" : "libraryAppend"], ["rename", "libraryRename"], ["delete", "libraryDelete"]].forEach(([action, label]) => {
+      const button = makeElement("button", `button ${action === "load" ? "button-secondary" : "button-quiet"}`, t(label));
+      button.type = "button";
+      button.dataset.libraryAction = action;
+      button.setAttribute("aria-label", t("libraryAction", item.title, t(label)));
+      actions.append(button);
+    });
+    card.append(heading, makeElement("p", "library-symbols", symbols), makeElement("p", "library-details", details), actions);
+    cards.append(card);
+  });
+  elements.libraryList.replaceChildren(cards);
+}
+
+function setLibraryOpen(open, focus = false) {
+  library.open = open;
+  if (open) library.data = SavedLibrary.read(libraryStorage);
+  renderSavedLibrary();
+  if (focus) {
+    const target = open ? document.querySelector("#library-title") : elements.libraryToggle;
+    target.focus({ preventScroll: true });
+    if (open) elements.libraryPanel.scrollIntoView({ block: "start" });
+  }
+}
+
+function showLibraryError(error, inDialog = false) {
+  const code = Object.hasOwn(t("libraryErrors"), error.code) ? error.code : "unavailable";
+  library.data = SavedLibrary.read(libraryStorage);
+  // Error text is translated at display time, including after a language switch.
+  library.message = { error: code };
+  renderSavedLibrary();
+  if (inDialog) {
+    elements.libraryFormError.textContent = t("libraryErrors")[code];
+    elements.libraryName.setAttribute("aria-invalid", "true");
+    elements.libraryName.focus();
+  } else {
+    elements.libraryNotice.textContent = t("libraryErrors")[code];
+    elements.status.textContent = t("libraryErrors")[code];
+  }
+}
+
+function openLibraryDialog(kind, existing = null) {
+  let steps;
+  if (existing) steps = existing.steps;
+  else if (kind === "chord" && state.currentChord) steps = [captureChordSnapshot(state.selection, state.currentChord, state.tuningId, state.accidental)];
+  else if (kind === "progression" && state.progression.length) steps = state.progression.map(entry => captureChordSnapshot(entry.selection, entry.chord, entry.tuningId, state.accidental));
+  else return;
+  library.pending = existing ? { id: existing.id } : { kind, steps, keyId: kind === "progression" ? state.progressionKey : null };
+  elements.libraryDialogTitle.textContent = t(existing ? "libraryRenameTitle" : kind === "chord" ? "librarySaveChord" : "librarySaveProgression");
+  elements.libraryPreview.textContent = steps.map(step => step.label).join(" → ");
+  elements.libraryName.value = existing?.title ?? steps.map(step => step.label).join(" – ").slice(0, 80);
+  elements.libraryFormError.textContent = "";
+  elements.libraryName.removeAttribute("aria-invalid");
+  elements.libraryDialog.showModal();
+  elements.libraryName.focus();
+  elements.libraryName.select();
+}
+
+function loadLibraryItem(item) {
+  if (item.kind === "progression" && state.progression.length + item.steps.length > progressionLimit) throw new SavedLibrary.LibraryError("full");
+  // Decode every step before changing anything: an unavailable reading must
+  // not leave a partially restored sequence or silently become another chord.
+  const restored = item.steps.map(restoreChordSnapshot);
+  if (item.kind === "chord") {
+    const entry = restored[0];
+    state.tuningId = entry.tuningId;
+    state.accidental = item.steps[0].accidental;
+    savePreferences();
+    updateLanguage();
+    setSelection(entry.selection, t("progressionLoaded", item.steps[0].label), entry.chord);
+    setLibraryOpen(false);
+    elements.board.querySelector("[tabindex='0']").focus({ preventScroll: true });
+    elements.scroll.scrollIntoView({ block: "center" });
+  } else {
+    if (!state.progression.length) state.progressionKey = item.keyId;
+    state.progression.push(...restored.map(entry => ({ ...entry, id: state.progressionNextId++ })));
+    updateProgression();
+    setLibraryOpen(false);
+    // Follow the restored sequence without requiring a current fretboard chord.
+    elements.progressionList.querySelector("button")?.focus({ preventScroll: true });
+    document.querySelector("#progression").scrollIntoView({ block: "start" });
+    elements.status.textContent = t("libraryAppended", item.title);
+  }
+}
+
 function progressionEntry(selection, chord) {
   return { id: state.progressionNextId++, selection: [...selection], chord, tuningId: state.tuningId,
     pitchClasses: getSelectionSummary(selection, state.accidental, state.tuningId).pitchClasses };
@@ -565,6 +733,8 @@ function keyName(key) {
 
 function updateProgression() {
   const entries = state.progression;
+  elements.saveChord.disabled = !state.currentChord;
+  elements.saveProgression.disabled = entries.length === 0;
   const full = entries.length >= progressionLimit;
   elements.progressionCurrent.textContent = state.currentChord ? ChordAnalyzer.formatName(state.currentChord, state.accidental) : "—";
   elements.progressionAdd.disabled = !state.currentChord || full;
@@ -900,6 +1070,7 @@ function updateLanguage() {
   elements.showNotes.checked = state.showNotes;
   updateTuningControls();
   updateScaleControls();
+  renderSavedLibrary();
 }
 
 function render() {
@@ -1075,6 +1246,81 @@ elements.showNotes.addEventListener("change", () => {
   savePreferences(); updateBoard();
 });
 elements.tuningSelect.addEventListener("change", () => changeTuning(elements.tuningSelect.value));
+
+elements.libraryToggle.addEventListener("click", () => setLibraryOpen(!library.open, true));
+document.querySelector("#library-close").addEventListener("click", () => setLibraryOpen(false, true));
+elements.libraryFilters.addEventListener("click", event => {
+  const button = event.target.closest("[data-library-filter]");
+  if (!button) return;
+  library.filter = button.dataset.libraryFilter;
+  renderSavedLibrary();
+});
+elements.saveChord.addEventListener("click", () => openLibraryDialog("chord"));
+elements.saveProgression.addEventListener("click", () => openLibraryDialog("progression"));
+document.querySelector("#library-cancel").addEventListener("click", () => elements.libraryDialog.close());
+elements.libraryDialog.addEventListener("close", () => { library.pending = null; });
+elements.libraryName.addEventListener("input", () => {
+  elements.libraryFormError.textContent = "";
+  elements.libraryName.removeAttribute("aria-invalid");
+});
+elements.libraryForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const pending = library.pending;
+  if (!pending) return;
+  const title = elements.libraryName.value.trim();
+  try {
+    if (!title) throw new SavedLibrary.LibraryError("title");
+    if (pending.id) library.data = SavedLibrary.rename(libraryStorage, pending.id, title);
+    else {
+      const now = Date.now();
+      const id = `saved-${now.toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+      library.data = SavedLibrary.add(libraryStorage, { ...pending, id, title, createdAt: now, updatedAt: now });
+    }
+    libraryMessage(pending.id ? "libraryRenamed" : "librarySaved", title);
+    library.filter = pending.kind ?? library.filter;
+    elements.libraryDialog.close();
+    setLibraryOpen(true, true);
+    elements.status.textContent = t(library.message.key, ...library.message.args);
+  } catch (error) { showLibraryError(error, true); }
+});
+elements.libraryList.addEventListener("click", event => {
+  const button = event.target.closest("[data-library-action]");
+  if (!button) return;
+  const id = button.closest("[data-library-id]").dataset.libraryId;
+  // Another tab may have renamed or removed this item since the list rendered.
+  library.data = SavedLibrary.read(libraryStorage);
+  const item = library.data.items.find(entry => entry.id === id);
+  try {
+    if (!item) throw new SavedLibrary.LibraryError(library.data.error ?? "missing");
+    if (button.dataset.libraryAction === "load") loadLibraryItem(item);
+    else if (button.dataset.libraryAction === "rename") openLibraryDialog(item.kind, item);
+    else {
+      const result = SavedLibrary.remove(libraryStorage, id);
+      library.deleted = result.removed;
+      library.data = result;
+      libraryMessage("libraryDeleted", item.title);
+      renderSavedLibrary();
+      elements.libraryUndo.focus({ preventScroll: true });
+    }
+  } catch (error) { showLibraryError(error); }
+});
+elements.libraryUndo.addEventListener("click", () => {
+  if (!library.deleted) return;
+  try {
+    library.data = SavedLibrary.add(libraryStorage, library.deleted);
+    library.filter = library.deleted.kind;
+    library.deleted = null;
+    libraryMessage("libraryRestored");
+    renderSavedLibrary();
+    elements.libraryToggle.focus({ preventScroll: true });
+  } catch (error) { showLibraryError(error); }
+});
+window.addEventListener("storage", event => {
+  if (event.key !== SavedLibrary.key && event.key !== null) return;
+  library.data = SavedLibrary.read(libraryStorage);
+  library.message = null;
+  renderSavedLibrary();
+});
 
 elements.progressionAdd.addEventListener("click", () => {
   if (!state.currentChord || state.progression.length >= progressionLimit) return;

@@ -6,10 +6,13 @@
 
 BFGchord is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; this release connects explainable chord recognition, scale and mode exploration, and ordered chord progressions.
 
-**Current release: v0.5.1 — Multiple short chord interpretations.** The chord panel shows four or six distinct readings when available, with short names first, known/composed labels, and explicit missing-tone details. Alternate tunings and tuning-aware progression cards remain available. Static assets are versioned so returning visitors load matching page, styles, and scripts.
+**Current release: v0.5.2 — Saved chords and progressions.** Name and save individual chords or whole sequences, then reopen them from **Saved library** in the header on later visits. Each saved step retains its tuning, fingering, and chosen interpretation. Storage is local to this browser and device. Static assets are versioned so returning visitors load matching page, styles, and scripts.
 
 ## Features
 
+- A named browser-local library for up to 100 chords and progressions, available from the header.
+- Load saved chords, append saved progressions, rename entries, and undo the last deletion during the current session.
+- Saved mixed-tuning sequences preserve their order, individual interpretations, and inspected progression key.
 - Four/six-card chord interpretation view at the top of the chord panel, sorted by concise names within known and composed groups.
 - Root/interval-role deduplication, visible omitted tones, and full symbols in accessible labels and tooltips; interpretation counts are never padded.
 
@@ -40,7 +43,7 @@ BFGchord is a personal learning and portfolio project built with HTML, CSS, and 
 - Keyboard navigation, visible focus indicators, screen-reader announcements, and reduced-motion support.
 - No frameworks, runtime dependencies, build step, backend, or database.
 
-All music processing takes place in the browser. Display preferences (language, accidentals, note-name visibility, scale-overlay visibility) and the selected tuning ID are saved in local storage. Fretboard selections, progressions, key choices, and scale filters reset when the page reloads. The app continues working when storage is unavailable.
+All music processing takes place in the browser. Display preferences (language, accidentals, note-name visibility, scale-overlay visibility), the selected tuning, and explicitly saved library entries use local storage. The working fretboard, unsaved sequence, and scale filters reset when the page reloads; saved entries remain available from the header. The musical workspace continues working when storage is unavailable, and saving reports a failure instead of claiming success.
 
 ## Run locally
 
@@ -98,7 +101,19 @@ The sharp/flat control changes the displayed enharmonic names, not the tuning's 
 4. Select **Load on fretboard** to restore a card's exact tuning, fingering, and interpretation. Its tuning is shown on the card. Editing that fingering or changing the current tuning does not alter the saved card; add a new card to keep the edit.
 5. Compare **Possible keys**, select an alternative, or inspect any major/minor key from the selector. **Automatic** returns to the strongest current candidate.
 
-Key choices apply to the progression only; they do not change fretboard modes, note selections, or the individual chord recognizer. One chord displays degrees but is not enough to establish a key. The sequence is held in this tab's memory and is cleared on reload. Saving, export, playback, durations, and modulation analysis are future additions.
+Key choices apply to the progression only; they do not change fretboard modes, note selections, or the individual chord recognizer. One chord displays degrees but is not enough to establish a key. Save a sequence to keep it across visits; unsaved edits reset on reload. Export, playback, durations, and modulation analysis are future additions.
+
+### Save chords and progressions
+
+1. Choose a chord interpretation and press **Save chord** in the analysis panel. Or build a sequence and press **Save sequence** in the progression toolbar.
+2. Enter a name (up to 80 characters) and save. Names must be unique within the same item type; an existing item is never silently overwritten.
+3. Open **Saved library** in the header. Filter by chords or progressions, load a chord on the fretboard, or append a progression to the current working sequence.
+4. Appending preserves existing steps and their inspected key. When the working sequence is empty, the saved key choice is restored. The combined sequence must fit the 16-step limit.
+5. Use **Rename** or **Delete** on saved cards. **Undo deletion** restores the last deleted entry during the current session. Deleting a saved entry does not remove an already loaded working copy.
+
+The library survives closing and reopening the site in the same browser profile on the same device and origin. It does not sync to GitHub or another device. Clearing site data removes it; private-browsing storage may disappear when the private session ends. A localhost preview and the published GitHub Pages site have separate libraries.
+
+`library.js` validates a versioned `bfgchord.library.v1` document before writing. It stores small data snapshots: six fret positions, tuning ID, interpretation ID, supporting context ID, accidental style, and a display label. Progressions also retain their explicit key choice. On load, the production music engines reconstruct the exact selected interpretation; unavailable readings report an error without silently substituting a chord or partially appending a sequence. User titles render as text, never HTML. Writes re-read current data to preserve changes observed from another tab; simultaneous writes are not transactional across tabs. Unsupported or malformed stored documents are left untouched. Writes are bounded to 100 entries, 16 steps per sequence, and 1.5 million serialized characters, with errors for unavailable or full storage.
 
 **Keyboard:** Tab into the board, then use arrow keys to move between strings and frets. The mute control is immediately left of the open-string control. Home moves to the open string; End moves to fret 24. Enter or Space activates the focused button. Moving focus alone does not change the selection.
 
@@ -113,6 +128,7 @@ BFGchord/
 ├── chords.js      # Pure recognition engine, chord templates, note spelling
 ├── scales.js      # Scale families, rotations, pitch-set containment search
 ├── progressions.js # Pure key ranking, Roman degrees, ordered harmonic evidence
+├── library.js     # Versioned local storage, validation, library mutations
 ├── script.js      # Music domain, translations, state, rendering, events
 ├── README.md
 ├── .gitignore
@@ -122,7 +138,8 @@ BFGchord/
     ├── scales.test.cjs # Modes, parent scales, exhaustive containment checks
     ├── context.test.cjs # Composed chord names and screenshot regression
     ├── progressions.test.cjs # Key ranking, minor variants, coverage, transpositions
-    └── interpretations.test.cjs # Distinct short names and all guitar-sized pitch sets
+    ├── interpretations.test.cjs # Distinct short names and all guitar-sized pitch sets
+    └── library.test.cjs # Persistence, exact recall, bounds, and storage failures
 ```
 
 `chords.js`, `scales.js`, and `progressions.js` separate the music engines from the interface and export the same implementations to Node tests. `scales.js` is independent of the chord engine; compatible collections are passed as data into contextual chord analysis. `progressions.js` accepts plain root, declared chord-tone, and sounded pitch-class data; it does not read the DOM or reinterpret the selected chord. Browser files use classic scripts so no bundler or server is required. `script.js` retains sections for the smaller fretboard domain and UI.
@@ -252,7 +269,9 @@ With Node.js installed, run the automated regression suite from the project fold
 node --test tests/*.test.cjs
 ```
 
-The 62 tests retain the original 150-position and 40-template regressions, and cover scale families, parent relationships, all 336 rooted collections, known-chord precedence, contextual naming, the exact screenshot fingering, and bilingual name search with exact and enharmonic tonics. Tuning tests cover 1,200 playable positions across eight profiles, independent open-note fixtures, Drop D isolation, open-tuning recognition, pitch-preserving example adaptation, invalid inputs, and saved tuning preferences. Progression tests cover all 12 transpositions of ii–V–I, natural/harmonic minor, relative-key alternatives, ordering, slash basses, chromatic roots, and every chord template in all 24 key comparisons. Exhaustive sweeps over all 4,096 pitch-class sets check strict-candidate coverage, complete scale containment/outside reporting, and that every derived candidate explains all selected pitches without silently inventing tones. This verifies consistency of the supported model, not universal correctness of every musical interpretation.
+The 73 tests retain the original 150-position and 40-template regressions, and cover scale families, parent relationships, all 336 rooted collections, known-chord precedence, contextual naming, the exact screenshot fingering, and bilingual name search with exact and enharmonic tonics. Tuning tests cover 1,200 playable positions across eight profiles, independent open-note fixtures, Drop D isolation, open-tuning recognition, pitch-preserving example adaptation, invalid inputs, and saved tuning preferences. Progression tests cover all 12 transpositions of ii–V–I, natural/harmonic minor, relative-key alternatives, ordering, slash basses, chromatic roots, and every chord template in all 24 key comparisons. Exhaustive sweeps over all 4,096 pitch-class sets check strict-candidate coverage, complete scale containment/outside reporting, and that every derived candidate explains all selected pitches without silently inventing tones. This verifies consistency of the supported model, not universal correctness of every musical interpretation.
+
+Library tests cover named chord/mixed-tuning progression round trips, exact alternative and composed interpretation recall across all eight tunings and both spellings, duplicate names, rename/delete/undo, stale-tab mutations, malformed/future schema preservation, blocked reads, failed writes, input bounds, and the 100-item / 16-step limits.
 
 The interpretation suite additionally checks all 2,431 sets with three to six distinct pitch classes. Every tested set receives at least one explicit name with exact sounded-pitch coverage, unique interval-role signatures, and no duplicate compact names. The audit establishes coverage for the supported naming model; it does not prove that every generated name is the most useful musical interpretation. Short-name ordering, retained primary readings, sparse states, and repeated-bass constraints are tested separately.
 
@@ -286,6 +305,8 @@ Tuning browser checks cover the header selector, retained frets during retuning,
 
 Chord-card browser checks cover four/six limits, unique visible names, explicit omitted-tone labels, interpretation changes without changing frets, storing and recalling a selected alternative in a progression, sparse/clustered sets, both languages, alternate tuning, and desktop/mobile layouts.
 
+Library browser checks cover save dialogs, persistence after reload, mixed-tuning sequence order and manual key restoration, exact chord interpretation recall, append without replacing existing steps, the combined 16-step limit, duplicate-name feedback, filters, rename/delete/undo, both languages, and 1440/390/320-pixel layouts.
+
 ## Publish with GitHub Pages
 
 1. Create a public GitHub repository named `BFGchord`. If pushing this existing local repository, leave GitHub's initial README, license, and `.gitignore` options empty.
@@ -297,7 +318,7 @@ All asset paths are relative, so the repository subpath works without configurat
 
 For the existing repository, push the new commits to `https://github.com/mestrekon/BFGchord.git`. A configured Pages source can then publish the updated static files. The local development workflow does not push changes automatically.
 
-When changing CSS or JavaScript, bump the shared `?v=` value on all five asset URLs in `index.html` in the same commit. This prevents a cached script or stylesheet from being combined with a newer page. Keep the visible release label and this README's current release in sync.
+When changing CSS or JavaScript, bump the shared `?v=` value on all six asset URLs in `index.html` in the same commit. This prevents a cached script or stylesheet from being combined with a newer page. Keep the visible release label and this README's current release in sync.
 
 ### Search visibility
 

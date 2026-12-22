@@ -31,11 +31,12 @@
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c5ef8a'/%3E%3Cpath d='M20 12v40m12-40v40m12-40v40M12 24h40M12 40h40' stroke='%23101714' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23101714'/%3E%3C/svg%3E">
   <!-- Bump all asset versions together when publishing to avoid mixed cached releases. -->
-  <link rel="stylesheet" href="./style.css?v=0.5.1">
-  <script src="./chords.js?v=0.5.1" defer></script>
-  <script src="./scales.js?v=0.5.1" defer></script>
-  <script src="./progressions.js?v=0.5.1" defer></script>
-  <script src="./script.js?v=0.5.1" defer></script>
+  <link rel="stylesheet" href="./style.css?v=0.5.2">
+  <script src="./chords.js?v=0.5.2" defer></script>
+  <script src="./scales.js?v=0.5.2" defer></script>
+  <script src="./progressions.js?v=0.5.2" defer></script>
+  <script src="./library.js?v=0.5.2" defer></script>
+  <script src="./script.js?v=0.5.2" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace" data-i18n="skip">Klavyeye geç</a>
@@ -44,7 +45,8 @@
       <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="11" fill="currentColor"/><path d="M13 8v24m7-24v24m7-24v24M8 15h24M8 25h24" stroke="#101714" stroke-width="1.5"/><circle cx="20" cy="20" r="4" fill="#101714"/></svg>
       <span>BFG<span class="brand-light">chord</span><span class="brand-period">.</span></span>
     </a>
-    <div class="header-meta"><span class="version">v0.5.1 <span data-i18n="version">Akor yorumları</span></span>
+    <nav class="library-nav" aria-label="Kayıtlar / Library"><button type="button" class="button button-secondary" id="library-toggle" aria-controls="saved-library" aria-expanded="false"><span data-i18n="savedLibrary">Kaydedilenler</span><span class="library-count" id="library-count">0</span></button></nav>
+    <div class="header-meta"><span class="version">v0.5.2 <span data-i18n="version">Kayıt kitaplığı</span></span>
       <div class="segmented language-switch" role="group" aria-label="Dil / Language">
         <button type="button" data-language="tr" aria-pressed="true" lang="tr">TR</button>
         <button type="button" data-language="en" aria-pressed="false" lang="en">EN</button>
@@ -53,6 +55,14 @@
   </header>
 
   <main class="shell">
+    <section class="saved-library panel" id="saved-library" aria-labelledby="library-title" hidden>
+      <div class="result-heading"><div><p class="eyebrow" data-i18n="libraryEyebrow">MÜZİK DEFTERİN</p><h2 id="library-title" tabindex="-1" data-i18n="libraryTitle">Kaydedilen akorlar ve progresyonlar</h2></div><button type="button" class="button button-quiet" id="library-close" data-i18n="closeLibrary">Kapat</button></div>
+      <p class="library-intro" data-i18n="libraryLocal">Kayıtlar bu cihaz ve tarayıcıda saklanır. Tarayıcı verilerini temizlemek kayıtları siler; cihazlar arasında eşitlenmez.</p>
+      <div class="library-toolbar"><div class="segmented" id="library-filters" role="group" aria-label="Kayıt türü"><button type="button" data-library-filter="all" aria-pressed="true" data-i18n="libraryAll">Tümü</button><button type="button" data-library-filter="chord" aria-pressed="false" data-i18n="libraryChords">Akorlar</button><button type="button" data-library-filter="progression" aria-pressed="false" data-i18n="libraryProgressions">Progresyonlar</button></div><span id="library-capacity" class="small-label"></span></div>
+      <p class="library-notice" id="library-notice" role="status"></p><button type="button" class="button button-secondary" id="library-undo" data-i18n="undoLibraryDelete" hidden>Silme işlemini geri al</button>
+      <p class="library-empty" id="library-empty" data-i18n="libraryEmpty">Henüz kayıt yok. Akor analizi bölümünden bir akoru veya progresyon bölümünden dizini kaydet.</p>
+      <ul class="library-list" id="library-list" aria-label="Kaydedilen kayıtlar"></ul>
+    </section>
     <section class="intro" aria-labelledby="page-title">
       <div><p class="eyebrow" data-i18n="eyebrow">GİTAR ÇALIŞMA ALANI</p>
         <h1 id="page-title" data-i18n="title">Her perde, yeni bir fikir.</h1>
@@ -107,6 +117,7 @@
         <div id="analysis-content" hidden>
           <div class="alternatives-section" id="alternatives-section" hidden><div class="chord-options-heading"><p class="small-label" data-i18n="alternativesTitle">OLASI ADLAR · İNCELEMEK İÇİN SEÇ</p><div class="segmented" id="chord-view-controls" role="group" aria-label="Gösterilen yorum sayısı"><button type="button" data-chord-limit="4" aria-pressed="false">4</button><button type="button" data-chord-limit="6" aria-pressed="true">6</button></div></div><p class="chord-options-count" id="chord-alternatives-count"></p><div class="chord-alternatives" id="chord-alternatives" role="group" aria-label="Olası akor adları"></div><p class="chord-options-hint" data-i18n="chordOptionHint">Bilinen akorlar önce, ardından ek seslerle açıklanan yorumlar. Her nota kümesi 4–6 farklı yorum vermeyebilir.</p></div>
           <div class="chord-heading"><p class="chord-symbol" id="chord-name"></p><p class="chord-quality" id="chord-quality"></p></div>
+          <button type="button" class="button button-secondary save-chord" id="save-chord" disabled data-i18n="saveChord">Akoru kaydet</button>
           <p class="chord-position" id="chord-position"></p>
           <p class="omitted-tones" id="omitted-tones" hidden></p>
           <div class="derivation-info" id="derivation-info" hidden><p id="comparison-base"></p><p id="added-tones"></p><p id="mode-support"></p></div>
@@ -119,10 +130,10 @@
       </section>
     </div>
 
-    <section class="progression-panel panel" aria-labelledby="progression-title">
+    <section class="progression-panel panel" id="progression" aria-labelledby="progression-title">
       <div class="result-heading"><div><p class="eyebrow" data-i18n="progressionEyebrow">AKORLARI BİR ARAYA GETİR</p><h2 id="progression-title" data-i18n="progressionTitle">Akor progresyonu</h2></div><span class="count-badge" id="progression-count">0 / 16</span></div>
       <p class="progression-intro" data-i18n="progressionIntro">Klavyede bir akor oluştur, diziye ekle ve akorlar arasındaki ilişkileri keşfet.</p>
-      <div class="progression-toolbar"><div class="progression-current"><span class="small-label" data-i18n="currentChord">KLAVYEDEKİ AKOR</span><strong id="progression-current">—</strong></div><button type="button" class="button button-primary" id="progression-add" disabled data-i18n="addProgression">Diziye ekle</button><button type="button" class="button button-quiet" id="progression-clear" disabled data-i18n="clearProgression">Diziyi temizle</button></div>
+      <div class="progression-toolbar"><div class="progression-current"><span class="small-label" data-i18n="currentChord">KLAVYEDEKİ AKOR</span><strong id="progression-current">—</strong></div><button type="button" class="button button-primary" id="progression-add" disabled data-i18n="addProgression">Diziye ekle</button><button type="button" class="button button-secondary" id="save-progression" disabled data-i18n="saveProgression">Diziyi kaydet</button><button type="button" class="button button-quiet" id="progression-clear" disabled data-i18n="clearProgression">Diziyi temizle</button></div>
       <p class="progression-hint" id="progression-add-hint"></p>
       <div class="progression-examples"><span data-i18n="progressionExamples">Örnek dizi ekle:</span><button type="button" data-progression="pop">C · G · Am · F</button><button type="button" data-progression="jazz">Dm7 · G7 · Cmaj7</button><button type="button" data-progression="minor">Am · Dm · E · Am</button></div>
       <p class="progression-empty" id="progression-empty" data-i18n="progressionEmpty">Henüz akor yok. Klavyeden ekle veya bir örnek diziyle başla.</p>
@@ -135,7 +146,7 @@
         <ul class="progression-evidence" id="progression-evidence"></ul>
         <p class="progression-context" data-i18n="progressionContext">Bu, majör ve minör tonaliteler arasında bir karşılaştırmadır. Ritim ve melodi olmadan tonalite kesinleşmez. Romen rakamları kök, akor niteliği ve yediliyi özetler; tam akor adı kartta kalır.</p>
       </div>
-      <p class="progression-session" data-i18n="progressionSession">Dizi bu sekmede tutulur; sayfa yenilenince sıfırlanır.</p>
+      <p class="progression-session" data-i18n="progressionSession">Tekrar açmak için dizini kaydet. Kaydedilenler üst menüde bulunur; kaydedilmemiş çalışma sayfa yenilenince sıfırlanır.</p>
     </section>
 
     <section class="scale-panel panel" aria-labelledby="scale-title">
@@ -154,6 +165,7 @@
   </main>
   <footer class="site-footer shell"><p><span class="footer-brand">BFGchord</span><span data-i18n="footer">Merakla tasarlandı. Müzikle gelişiyor.</span></p><span data-i18n="local">Tamamen tarayıcında çalışır.</span></footer>
   <div id="status-message" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+  <dialog class="library-dialog" id="library-dialog" aria-labelledby="library-dialog-title"><form id="library-form"><h2 id="library-dialog-title">Kaydet</h2><p class="library-dialog-preview" id="library-dialog-preview"></p><label for="library-name" data-i18n="libraryName">Kayıt adı</label><input id="library-name" type="text" required maxlength="80" autocomplete="off" aria-describedby="library-form-error"><p class="library-form-error" id="library-form-error" role="alert"></p><div class="library-dialog-actions"><button type="button" class="button button-quiet" id="library-cancel" data-i18n="libraryCancel">Vazgeç</button><button type="submit" class="button button-primary" id="library-submit" data-i18n="librarySave">Kaydet</button></div></form></dialog>
   <noscript><p class="noscript">BFGchord için JavaScript'i etkinleştir. / Enable JavaScript to use BFGchord.</p></noscript>
 </body>
 </html>
