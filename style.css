@@ -48,10 +48,14 @@ h2 { font-size: 1.125rem; font-weight: 600; letter-spacing: -.025em; }
 .eyebrow { color: var(--accent); font-size: .75rem; font-weight: 600; letter-spacing: .16em; margin-bottom: 10px; }
 h1 { font-size: clamp(1.85rem, 3vw, 2.65rem); line-height: 1.2; letter-spacing: -.05em; font-weight: 550; }
 .intro-copy { color: var(--muted); margin-top: 10px; }
-.tuning { display: flex; gap: 14px; align-items: center; border-left: 1px solid var(--line); padding-left: 26px; }
+.tuning { display: flex; flex: 0 0 300px; max-width: 100%; min-width: 0; gap: 14px; align-items: center; border-left: 1px solid var(--line); padding-left: 26px; }
+.tuning-content { display: grid; gap: 6px; min-width: 0; width: 100%; }
+.tuning-content select { width: 100%; }
+.tuning-hint { font-size: .8125rem; color: var(--muted); line-height: 1.55; }
+.tuning-order { color: var(--muted); font-size: .75rem; }
 .tuning-icon { color: var(--accent); font-size: 2rem; transform: rotate(90deg); }
 .small-label { display: block; font-size: .75rem; font-weight: 500; color: var(--muted); letter-spacing: .085em; }
-.tuning-notes { display: block; font-family: Consolas, "Courier New", monospace; letter-spacing: .19em; margin-top: 4px; white-space: nowrap; }
+.tuning-notes { display: block; font-family: Consolas, "Courier New", monospace; font-size: .9375rem; letter-spacing: .03em; margin-top: 4px; overflow-wrap: anywhere; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .workspace { overflow: visible; }
 .workspace-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 26px 0; }
@@ -181,9 +185,9 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 .scale-intro { margin-top: 12px; color: var(--muted); font-size: .9375rem; max-width: 65em; }
 .scale-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-top: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 .scale-controls > label:not(.scale-toggle) { display: grid; gap: 6px; font-size: .875rem; color: var(--muted); }
-.scale-controls select, .board-scale-trigger, .progression-key-picker select { appearance: none; min-height: 42px; max-width: 100%; border: 1px solid #455548; border-radius: 8px; background: #152019; color: var(--text); font: inherit; padding: 8px 36px 8px 12px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' fill='none' stroke='%23a2afa5' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+.scale-controls select, .board-scale-trigger, .progression-key-picker select, .tuning-content select { appearance: none; min-height: 42px; max-width: 100%; border: 1px solid #455548; border-radius: 8px; background: #152019; color: var(--text); font: inherit; padding: 8px 36px 8px 12px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' fill='none' stroke='%23a2afa5' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
 .scale-controls select { width: 190px; }
-.scale-controls select:focus-visible, .board-scale-trigger:focus-visible { outline: 2px solid var(--mode-ring); outline-offset: 3px; }
+.scale-controls select:focus-visible, .board-scale-trigger:focus-visible, .tuning-content select:focus-visible { outline: 2px solid var(--mode-ring); outline-offset: 3px; }
 .scale-toggle { margin-left: auto; }
 .scale-empty { padding: 28px 0 6px; font-size: .9375rem; color: var(--muted); }
 .scale-list-status { margin-top: 17px; font-size: .875rem; color: #ddc18c; }
@@ -251,6 +255,8 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 .progression-chord { flex: 1; min-width: 0; color: var(--accent); font-size: 1.35rem; font-weight: 500; overflow-wrap: anywhere; }
 .progression-roman { color: #d8e9cb; font-size: 1.125rem; }
 .progression-fit { font-size: .875rem; color: var(--muted); min-height: 42px; margin-top: 9px; }
+.progression-tuning { color: var(--muted); font-size: .8125rem; margin-top: 5px; }
+.example-tuning-hint { color: var(--muted); font-size: .8125rem; margin-top: 10px; line-height: 1.6; }
 .has-outside .progression-fit { color: #f2bf8f; }
 .progression-card-actions { display: flex; flex-wrap: wrap; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
 .progression-card-actions button { min-height: 40px; border: 1px solid #455548; border-radius: 6px; padding: 5px 8px; font-size: .875rem; background: #162019; }
@@ -303,8 +309,7 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
   .intro { padding: 29px 0 24px; align-items: flex-start; flex-direction: column; gap: 19px; }
   h1 { font-size: 2rem; }
   .intro-copy { max-width: 26em; font-size: .9375rem; }
-  .tuning { border-left: 0; padding: 0; gap: 10px; }
-  .tuning > div { display: flex; align-items: center; gap: 12px; }
+  .tuning { flex-basis: auto; border-left: 0; padding: 0; gap: 12px; width: 100%; }
   .tuning-icon { font-size: 1.5rem; }
   .tuning-notes { margin: 0; font-size: .875rem; }
   .workspace-toolbar { align-items: flex-start; flex-wrap: wrap; gap: 12px; padding: 19px 16px 0; }

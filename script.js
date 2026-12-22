@@ -2,6 +2,24 @@
 
 // MUSIC DOMAIN — pure functions; no DOM or application state is needed here.
 // Strings are stored from the highest (1) to the lowest (6), as shown on screen.
+// Tuning profiles use the same order; the header displays them low to high.
+const Tunings = Object.freeze([
+  { id: "standard", names: { tr: "Standart", en: "Standard" }, midi: [64, 59, 55, 50, 45, 40] },
+  { id: "dropD", names: { tr: "Drop D", en: "Drop D" }, midi: [64, 59, 55, 50, 45, 38] },
+  { id: "doubleDropD", names: { tr: "Double Drop D", en: "Double Drop D" }, midi: [62, 59, 55, 50, 45, 38] },
+  { id: "dadgad", names: { tr: "DADGAD", en: "DADGAD" }, midi: [62, 57, 55, 50, 45, 38] },
+  { id: "openD", names: { tr: "Open D", en: "Open D" }, midi: [62, 57, 54, 50, 45, 38] },
+  { id: "openG", names: { tr: "Open G", en: "Open G" }, midi: [62, 59, 55, 50, 43, 38] },
+  { id: "halfStepDown", names: { tr: "Yarım ses pes", en: "Half step down" }, midi: [63, 58, 54, 49, 44, 39] },
+  { id: "wholeStepDown", names: { tr: "Tam ses pes", en: "Whole step down" }, midi: [62, 57, 53, 48, 43, 38] }
+].map(tuning => Object.freeze({ ...tuning, names: Object.freeze(tuning.names), midi: Object.freeze(tuning.midi) })));
+
+function getTuning(id = "standard") {
+  const tuning = Tunings.find(item => item.id === id);
+  if (!tuning) throw new RangeError("Unknown tuning.");
+  return tuning;
+}
+
 const Guitar = Object.freeze({
   fretCount: 24,
   strings: Object.freeze([
@@ -27,12 +45,13 @@ function validatePosition(stringIndex, fret) {
   }
 }
 
-function getNote(stringIndex, fret, accidental = "sharp") {
+function getNote(stringIndex, fret, accidental = "sharp", tuningId = "standard") {
   validatePosition(stringIndex, fret);
+  const tuning = getTuning(tuningId);
   if (fret === null) return null;
   if (!Object.hasOwn(Guitar.noteNames, accidental)) throw new RangeError("Unknown accidental style.");
   // One fret raises the open string by one semitone. C4 is MIDI note 60.
-  const midi = Guitar.strings[stringIndex].midi + fret;
+  const midi = tuning.midi[stringIndex] + fret;
   const pitchClass = midi % 12;
   const octave = Math.floor(midi / 12) - 1;
   const name = Guitar.noteNames[accidental][pitchClass];
@@ -50,15 +69,15 @@ function withStringFret(selection, stringIndex, fret) {
   return selection.map((previous, index) => index === stringIndex ? fret : previous);
 }
 
-function getSelectedNotes(selection, accidental = "sharp") {
+function getSelectedNotes(selection, accidental = "sharp", tuningId = "standard") {
   return selection.flatMap((fret, index) => {
-    const note = getNote(index, fret, accidental);
+    const note = getNote(index, fret, accidental, tuningId);
     return note === null ? [] : [note];
   });
 }
 
-function getSelectionSummary(selection, accidental = "sharp") {
-  const notes = getSelectedNotes(selection, accidental);
+function getSelectionSummary(selection, accidental = "sharp", tuningId = "standard") {
+  const notes = getSelectedNotes(selection, accidental, tuningId);
   const ascending = [...notes].sort((a, b) => a.midi - b.midi);
   return {
     notes,
@@ -68,10 +87,25 @@ function getSelectionSummary(selection, accidental = "sharp") {
   };
 }
 
+function adaptStandardShape(selection, tuningId = "standard") {
+  const tuning = getTuning(tuningId);
+  if (!Array.isArray(selection) || selection.length !== Guitar.strings.length) throw new RangeError("Expected six string positions.");
+  return selection.map((fret, index) => {
+    validatePosition(index, fret);
+    if (fret === null) return null;
+    const adapted = fret + Guitar.strings[index].midi - tuning.midi[index];
+    validatePosition(index, adapted);
+    return adapted;
+  });
+}
+
 // TRANSLATIONS — visible text, dynamic summaries, and accessible names live here.
 const translations = {
   tr: {
-    pageTitle: "BFGchord | Akor, Gam ve Progresyon Analizi", skip: "Klavyeye geç", version: "Akor progresyonları",
+    pageTitle: "BFGchord | Akor, Gam ve Progresyon Analizi", skip: "Klavyeye geç", version: "Alternatif akortlar",
+    tuningLabel: "GİTAR AKORDU", tuningOrder: "6. telden 1. tele", tuningHint: "Akort değişince seçili perdeler korunur; sesler yeniden hesaplanır.",
+    tuningChanged: name => `Akort: ${name}. Seçili perde konumları korundu.`,
+    exampleTuningHint: "Örnek şekiller ve diziler, aynı sesleri verecek şekilde seçilen akort için uyarlanır.",
     progressionEyebrow: "AKORLARI BİR ARAYA GETİR", progressionTitle: "Akor progresyonu", progressionIntro: "Klavyede bir akor oluştur, diziye ekle ve akorlar arasındaki ilişkileri keşfet.",
     currentChord: "KLAVYEDEKİ AKOR", addProgression: "Diziye ekle", clearProgression: "Diziyi temizle", progressionExamples: "Örnek dizi ekle:",
     progressionEmpty: "Henüz akor yok. Klavyeden ekle veya bir örnek diziyle başla.", possibleKeys: "Olası tonaliteler", inspectKey: "İncelenen tonalite", degreeSequence: "DERECE DİZİSİ",
@@ -124,7 +158,7 @@ const translations = {
     parentNames: {major:"Majör", melodicMinor:"Melodik minör", harmonicMinor:"Harmonik minör"}, parentScale: (root, name, number) => `${root} ${name} · ${number}. mod`,
     helpAnalysis: "Akorun kökü ve en pes notası farklı olabilir: C/E, basında E olan C majördür. Eksik sesler ayrıca belirtilir. Kökü çalınmayan akorlar tahmin edilmez; iki farklı ses genellikle bir aralık olarak gösterilir.",
     helpTitle: "Küçük bir klavye rehberi",
-    helpStrings: "Üstte ince E (1. tel), altta kalın E (6. tel) bulunur. Her telde aynı anda tek nota seçilir. Seçili perdeye tekrar tıklamak teli susturur.",
+    helpStrings: "Üstte 1. tel, altta 6. tel bulunur. Sağ üstten akort seç; tel adları ve perdeler güncellenir. Her telde aynı anda tek nota seçilir. Seçili perdeye tekrar tıklamak teli susturur.",
     helpFrets: "0 açık teldir. 12 ve 24. perdeler bir ve iki oktav yükseltir. ♯ / ♭ nota yazımını değiştirir. Akor paneli aralığa uygun harfleri kullanır: C♯ majörde E♯, Cdim7 içinde B♭♭ görülebilir.",
     helpKeyboard: "Klavye: Tab ile alana gir, yön tuşlarıyla perdeler arasında ilerle, Home / End ile telin başına / sonuna git. Enter veya Space ile seç.",
     footer: "Merakla tasarlandı. Müzikle gelişiyor.", local: "Tamamen tarayıcında çalışır.",
@@ -135,7 +169,10 @@ const translations = {
     cleared: "Tüm teller susturuldu.", opened: "Tüm teller açık.", exampleLoaded: "Örnek şekil yüklendi.", updated: "Görünüm güncellendi."
   },
   en: {
-    pageTitle: "BFGchord | Chord, Scale & Progression Analysis", skip: "Skip to fretboard", version: "Chord progressions",
+    pageTitle: "BFGchord | Chord, Scale & Progression Analysis", skip: "Skip to fretboard", version: "Alternate tunings",
+    tuningLabel: "GUITAR TUNING", tuningOrder: "String 6 to string 1", tuningHint: "Changing tuning keeps the selected frets and recalculates their pitches.",
+    tuningChanged: name => `Tuning: ${name}. Selected fret positions preserved.`,
+    exampleTuningHint: "Example shapes and sequences adapt to the selected tuning while retaining the same pitches.",
     progressionEyebrow: "CONNECT YOUR CHORDS", progressionTitle: "Chord progression", progressionIntro: "Build a chord on the fretboard, add it to a sequence, and explore how the chords relate.",
     currentChord: "CURRENT FRETBOARD CHORD", addProgression: "Add to sequence", clearProgression: "Clear sequence", progressionExamples: "Append an example:",
     progressionEmpty: "No chords yet. Add one from the fretboard or start with an example.", possibleKeys: "Possible keys", inspectKey: "Inspected key", degreeSequence: "DEGREE SEQUENCE",
@@ -188,7 +225,7 @@ const translations = {
     parentNames: {major:"Major", melodicMinor:"Melodic minor", harmonicMinor:"Harmonic minor"}, parentScale: (root, name, number) => `${root} ${name} · Mode ${number}`,
     helpAnalysis: "The root and lowest note can differ: C/E is C major with E in the bass. Omitted tones are listed explicitly. Rootless chords are not inferred; two different pitches usually display an interval.",
     helpTitle: "A little fretboard guide",
-    helpStrings: "High E (string 1) is at the top, low E (string 6) at the bottom. Select one note per string. Pick a selected fret again to mute that string.",
+    helpStrings: "String 1 is at the top, string 6 at the bottom. Choose a tuning at the top right to update string labels and frets. Select one note per string. Pick a selected fret again to mute that string.",
     helpFrets: "0 is an open string. Frets 12 and 24 raise a note by one and two octaves. ♯ / ♭ changes note spelling. The chord panel uses interval-aware letters: E♯ in C♯ major, or B♭♭ in Cdim7.",
     helpKeyboard: "Keyboard: Tab into the board, use arrow keys to move between frets, and Home / End for the start / end of a string. Press Enter or Space to select.",
     footer: "Built with curiosity. Shaped by music.", local: "Runs entirely in your browser.",
@@ -207,6 +244,7 @@ const state = {
   language: "tr",
   accidental: "sharp",
   showNotes: true,
+  tuningId: "standard",
   analysisChoice: null,
   currentChord: null, loadedInterpretation: null,
   progression: [], progressionNextId: 1, progressionKey: null,
@@ -223,9 +261,11 @@ try {
   if (saved?.accidental === "sharp" || saved?.accidental === "flat") state.accidental = saved.accidental;
   if (typeof saved?.showNotes === "boolean") state.showNotes = saved.showNotes;
   if (typeof saved?.showScale === "boolean") state.showScale = saved.showScale;
+  if (Tunings.some(tuning => tuning.id === saved?.tuningId)) state.tuningId = saved.tuningId;
 } catch { /* Missing, blocked, or malformed storage: use the defaults. */ }
 
 const elements = {
+  tuningSelect: document.querySelector("#tuning-select"), tuningNotes: document.querySelector("#tuning-notes"),
   board: document.querySelector("#fretboard"), scroll: document.querySelector("#fretboard-scroll"),
   selectedNotes: document.querySelector("#selected-notes"), empty: document.querySelector("#selection-empty"),
   count: document.querySelector("#selection-count"), pitches: document.querySelector("#pitch-classes"),
@@ -274,7 +314,7 @@ function t(key, ...args) {
 
 function savePreferences() {
   try {
-    localStorage.setItem("bfgchord.preferences", JSON.stringify({ language: state.language, accidental: state.accidental, showNotes: state.showNotes, showScale: state.showScale }));
+    localStorage.setItem("bfgchord.preferences", JSON.stringify({ language: state.language, accidental: state.accidental, showNotes: state.showNotes, showScale: state.showScale, tuningId: state.tuningId }));
   } catch { /* A storage restriction does not affect the workspace. */ }
 }
 
@@ -342,7 +382,7 @@ function updateBoard() {
   elements.board.querySelectorAll("button[data-string]").forEach(button => {
     const { stringIndex, fret } = readPosition(button);
     const number = Guitar.strings[stringIndex].number;
-    const note = getNote(stringIndex, fret, state.accidental);
+    const note = getNote(stringIndex, fret, state.accidental, state.tuningId);
     const scale = state.showScale ? state.activeScale : null;
     const scaleIndex = note && scale ? scale.pitchClasses.indexOf(note.pitchClass) : -1;
     button.classList.toggle("in-scale", scaleIndex >= 0);
@@ -353,6 +393,7 @@ function updateBoard() {
     if (scaleIndex >= 0) button.setAttribute("aria-label", `${button.getAttribute("aria-label")}, ${t("scaleDegree", scale.pattern.tones[scaleIndex].symbol)}`);
     button.title = button.getAttribute("aria-label");
     if (fret !== null && fret > 0) button.firstElementChild.textContent = note.name;
+    if (fret === 0) button.textContent = note.name;
     button.tabIndex = stringIndex === state.focus.stringIndex && fret === state.focus.fret ? 0 : -1;
   });
   // Only show a scrolling instruction where horizontal overflow actually exists.
@@ -361,7 +402,7 @@ function updateBoard() {
 }
 
 function updateSummary() {
-  const summary = getSelectionSummary(state.selection, state.accidental);
+  const summary = getSelectionSummary(state.selection, state.accidental, state.tuningId);
   elements.count.textContent = t("count", summary.notes.length);
   elements.empty.hidden = summary.notes.length > 0;
   elements.selectedNotes.hidden = summary.notes.length === 0;
@@ -369,7 +410,7 @@ function updateSummary() {
   const fragment = document.createDocumentFragment();
   // Reading a guitar shape conventionally goes from low E to high E.
   for (let index = Guitar.strings.length - 1; index >= 0; index--) {
-    const note = getNote(index, state.selection[index], state.accidental);
+    const note = getNote(index, state.selection[index], state.accidental, state.tuningId);
     const card = makeElement("li", `note-card${note ? "" : " is-muted"}`);
     card.append(makeElement("span", "note-string", t("string", Guitar.strings[index].number)));
     const name = makeElement("span", "note-name", note?.name ?? "×");
@@ -495,8 +536,8 @@ const progressionExamples = Object.freeze({
 });
 
 function progressionEntry(selection, chord) {
-  return { id: state.progressionNextId++, selection: [...selection], chord,
-    pitchClasses: getSelectionSummary(selection).pitchClasses };
+  return { id: state.progressionNextId++, selection: [...selection], chord, tuningId: state.tuningId,
+    pitchClasses: getSelectionSummary(selection, state.accidental, state.tuningId).pitchClasses };
 }
 
 function keyName(key) {
@@ -550,7 +591,7 @@ function updateProgression() {
       button.disabled = action === "earlier" && index === 0 || action === "later" && index === entries.length - 1;
       actions.append(button);
     });
-    card.append(heading, makeElement("p", "progression-fit", fit), actions);
+    card.append(heading, makeElement("p", "progression-tuning", getTuning(entry.tuningId).names[state.language]), makeElement("p", "progression-fit", fit), actions);
     cards.append(card);
   });
   elements.progressionList.replaceChildren(cards);
@@ -799,6 +840,32 @@ function chooseScale(id) {
   announce(t("updated"));
 }
 
+function updateTuningControls() {
+  const options = document.createDocumentFragment();
+  Tunings.forEach(tuning => {
+    const option = makeElement("option", "", tuning.names[state.language]);
+    option.value = tuning.id;
+    options.append(option);
+  });
+  elements.tuningSelect.replaceChildren(options);
+  elements.tuningSelect.value = state.tuningId;
+  const openNotes = getTuning(state.tuningId).midi.map(midi => Guitar.noteNames[state.accidental][midi % 12]).reverse();
+  elements.tuningNotes.textContent = openNotes.join(" · ");
+  elements.tuningNotes.setAttribute("aria-label", `${t("tuningOrder")}: ${openNotes.join(", ")}`);
+}
+
+function changeTuning(id) {
+  getTuning(id);
+  state.tuningId = id;
+  state.analysisChoice = null;
+  state.loadedInterpretation = null;
+  state.scaleChoice = null;
+  state.showAllScales = false;
+  savePreferences();
+  render();
+  announce(t("tuningChanged", getTuning(id).names[state.language]));
+}
+
 function updateLanguage() {
   document.documentElement.lang = state.language;
   document.title = t("pageTitle");
@@ -812,6 +879,7 @@ function updateLanguage() {
   elements.scroll.setAttribute("aria-label", t("boardRegion"));
   elements.selectedNotes.setAttribute("aria-label", t("yourNotes"));
   elements.showNotes.checked = state.showNotes;
+  updateTuningControls();
   updateScaleControls();
 }
 
@@ -852,7 +920,7 @@ elements.board.addEventListener("click", event => {
   state.focus = { stringIndex, fret };
   updateBoard();
   updateSummary();
-  announce(t("changed", Guitar.strings[stringIndex].number, getNote(stringIndex, nextFret, state.accidental)?.label));
+  announce(t("changed", Guitar.strings[stringIndex].number, getNote(stringIndex, nextFret, state.accidental, state.tuningId)?.label));
 });
 
 elements.board.addEventListener("keydown", event => {
@@ -883,7 +951,7 @@ elements.board.addEventListener("keydown", event => {
 
 document.querySelector("#load-example").addEventListener("click", () => {
   // Presets supply fingerings; their chord names still come from the analyzer.
-  setSelection(exampleShapes.em, t("exampleLoaded"));
+  setSelection(adaptStandardShape(exampleShapes.em, state.tuningId), t("exampleLoaded"));
 });
 document.querySelector("#open-strings").addEventListener("click", () => {
   setSelection(Guitar.strings.map(() => 0), t("opened"));
@@ -892,14 +960,14 @@ elements.clear.addEventListener("click", () => {
   setSelection(createSelection(), t("cleared"));
 });
 document.querySelectorAll("[data-example]").forEach(button => {
-  button.addEventListener("click", () => setSelection(exampleShapes[button.dataset.example], t("exampleLoaded")));
+  button.addEventListener("click", () => setSelection(adaptStandardShape(exampleShapes[button.dataset.example], state.tuningId), t("exampleLoaded")));
 });
 elements.alternatives.addEventListener("click", event => {
   const button = event.target.closest("button[data-candidate]");
   if (!button) return;
   state.analysisChoice = button.dataset.candidate;
   if (state.loadedInterpretation?.id !== state.analysisChoice) state.loadedInterpretation = null;
-  updateAnalysis(getSelectionSummary(state.selection, state.accidental));
+  updateAnalysis(getSelectionSummary(state.selection, state.accidental, state.tuningId));
   // Re-rendering must keep the selected interpretation reachable by keyboard.
   elements.alternatives.querySelector(`[data-candidate="${state.analysisChoice}"]`).focus({ preventScroll: true });
   announce(t("updated"));
@@ -981,6 +1049,8 @@ elements.showNotes.addEventListener("change", () => {
   state.showNotes = elements.showNotes.checked;
   savePreferences(); updateBoard();
 });
+elements.tuningSelect.addEventListener("change", () => changeTuning(elements.tuningSelect.value));
+
 elements.progressionAdd.addEventListener("click", () => {
   if (!state.currentChord || state.progression.length >= progressionLimit) return;
   const entry = progressionEntry(state.selection, state.currentChord);
@@ -998,8 +1068,9 @@ document.querySelectorAll("[data-progression]").forEach(button => {
   button.addEventListener("click", () => {
     const example = progressionExamples[button.dataset.progression];
     if (state.progression.length + example.length > progressionLimit) return;
-    const entries = example.map(([selection, templateId]) => {
-      const result = ChordAnalyzer.analyze(getSelectedNotes(selection));
+    const entries = example.map(([standardSelection, templateId]) => {
+      const selection = adaptStandardShape(standardSelection, state.tuningId);
+      const result = ChordAnalyzer.analyze(getSelectedNotes(selection, state.accidental, state.tuningId));
       const chord = result.candidates.find(candidate => candidate.template.id === templateId);
       return progressionEntry(selection, chord);
     });
@@ -1017,6 +1088,9 @@ elements.progressionList.addEventListener("click", event => {
   const entry = state.progression[index];
   const action = button.dataset.stepAction;
   if (action === "load") {
+    state.tuningId = entry.tuningId;
+    savePreferences();
+    updateTuningControls();
     setSelection(entry.selection, t("progressionLoaded", ChordAnalyzer.formatName(entry.chord, state.accidental)), entry.chord);
     elements.board.querySelector(`[data-string="${state.focus.stringIndex}"][data-fret="${state.focus.fret === null ? "mute" : state.focus.fret}"]`).focus({ preventScroll: true });
     elements.scroll.scrollIntoView({ block: "center" });

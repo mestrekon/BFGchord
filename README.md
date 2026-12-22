@@ -6,17 +6,18 @@
 
 BFGchord is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; this release connects explainable chord recognition, scale and mode exploration, and ordered chord progressions.
 
-**Current release: v0.4.0 — First chord progression workbench.** Capture up to 16 fretboard chords, reorder them, recall their fingerings, and compare 24 possible major/minor keys with simplified Roman numerals and transparent harmonic evidence. Static assets are versioned so returning visitors load the matching interface, styles, and scripts.
+**Current release: v0.5.0 — Alternate guitar tunings.** Switch among eight tuning profiles from the header. The fretboard, note calculations, chord analysis, and mode rings follow the selected tuning; progression cards preserve the tuning used at capture. Static assets are versioned so returning visitors load the matching interface, styles, and scripts.
 
 ## Features
 
-- An ordered progression of up to 16 chords, preserving each selected chord interpretation and its six-string fingering.
+- Eight selectable tunings in the top-right header: Standard, Drop D, Double Drop D, DADGAD, Open D, Open G, half step down, and whole step down.
+- An ordered progression of up to 16 chords, preserving each selected chord interpretation, six-string fingering, and tuning.
 - Add, reorder, remove, clear, and recall progression steps without changing saved cards when editing the fretboard.
 - Major/minor key comparisons, simplified Roman numerals, outside pitches, and dominant–tonic / ii–V–I evidence.
 - Automatic key ranking, six visible alternatives, and a selector for inspecting any of the 24 keys.
 - Appendable example progressions: C–G–Am–F, Dm7–G7–Cmaj7, and Am–Dm–E–Am.
 
-- Six strings and all 24 frets in standard tuning, E2–A2–D3–G3–B3–E4.
+- Six strings and all 24 frets in every supported tuning; standard E2–A2–D3–G3–B3–E4 is the default.
 - One selected note per string, including open and muted strings.
 - Live note names, octave numbers, unique pitch classes, and the lowest selected pitch.
 - Recognition across 40 chord templates: major, minor, diminished, augmented, suspended, added-tone, sixth, seventh, ninth, eleventh, thirteenth, and selected altered dominant chords.
@@ -36,7 +37,7 @@ BFGchord is a personal learning and portfolio project built with HTML, CSS, and 
 - Keyboard navigation, visible focus indicators, screen-reader announcements, and reduced-motion support.
 - No frameworks, runtime dependencies, build step, backend, or database.
 
-All music processing takes place in the browser. Only display preferences (language, accidentals, note-name visibility, scale-overlay visibility) are saved in local storage. Fretboard selections, progressions, key choices, and scale filters reset when the page reloads. The app continues working when storage is unavailable.
+All music processing takes place in the browser. Display preferences (language, accidentals, note-name visibility, scale-overlay visibility) and the selected tuning ID are saved in local storage. Fretboard selections, progressions, key choices, and scale filters reset when the page reloads. The app continues working when storage is unavailable.
 
 ## Run locally
 
@@ -52,8 +53,8 @@ Then visit `http://127.0.0.1:8000`. Python is only an optional development serve
 
 1. Select any fret to activate that note. A new selection replaces the previous note on the same string.
 2. Select the same fret again to mute the string, or use its **×** button.
-3. Select a string's **E / B / G / D / A / E** button to include an open string. Audio playback is a future milestone.
-4. Use **Try a shape** to load the E-minor fingering `0 2 2 0 0 0` (low E to high E), or explore the examples below the analysis panel. Presets supply fingerings; the analyzer computes their names from the resulting pitches.
+3. Select a string's note-name button to include its open string. Labels follow the selected tuning. Audio playback is a future milestone.
+4. Use **Try a shape** to load an E-minor example, or explore the examples below the analysis panel. In standard tuning, the E-minor shape is `0 2 2 0 0 0` (string 6 to string 1). Examples adapt their frets to preserve those same MIDI pitches in other tunings; the analyzer computes the name from the resulting pitches.
 5. Read the selected notes below the board, ordered from string 6 to string 1. The lowest note is computed by pitch, not by string position.
 6. Inspect the chord analysis. Select an alternative name to see how the same pitches take different roles. This changes the interpretation, not the selected frets. A new selection restores the highest-ranked interpretation.
 7. Choose a collection from **Fretboard scale / mode** above the board or from **Scale & mode finder** below. This pins the mode and enables green rings around its notes on all 24 frets and open strings; tonic rings are thicker. Every fret remains clickable for chord selection, including notes outside the mode. The **Mode rings** switch hides or shows the rings without clearing notes. Rings remain visible when note labels are hidden.
@@ -65,14 +66,31 @@ Open **Fretboard scale / mode** to search inside the menu. Names are matched in 
 
 A pinned mode stays in place while selecting, muting, or clearing notes. Its outside pitches are reported in the scale panel and selected outside notes appear peach on the board. Choose **Automatic · based on selected notes** above the board to return to changing suggestions. Changing the lower tonic/family filters also returns to automatic suggestions.
 
-The board shows high E at the top and low E at the bottom. On narrow screens, scroll horizontally to reach the higher frets. String controls stay visible.
+The board shows string 1 at the top and string 6 at the bottom. On narrow screens, scroll horizontally to reach the higher frets. String controls stay visible.
+
+### Choose a tuning
+
+Use **Guitar tuning** in the top-right header. The summary lists open-string notes from string 6 to string 1; the fretboard itself runs in the opposite vertical order. Changing tuning keeps fret positions, including open and muted strings, and recalculates all actual pitches. For example, changing an open sixth string from Standard to Drop D changes E2 to D2. A pinned mode stays pinned and its circles move to the new pitch positions.
+
+| Profile | Open strings, string 6 to string 1 |
+| --- | --- |
+| Standard | E2 A2 D3 G3 B3 E4 |
+| Drop D | D2 A2 D3 G3 B3 E4 |
+| Double Drop D | D2 A2 D3 G3 B3 D4 |
+| DADGAD | D2 A2 D3 G3 A3 D4 |
+| Open D | D2 A2 D3 F♯3 A3 D4 |
+| Open G | D2 G2 D3 G3 B3 D4 |
+| Half step down | E♭2 A♭2 D♭3 G♭3 B♭3 E♭4 |
+| Whole step down | D2 G2 C3 F3 A3 D4 |
+
+The sharp/flat control changes the displayed enharmonic names, not the tuning's MIDI pitches. Tuning choice is restored on reload when local storage is available. This version supports preset tunings; per-string custom tuning and audio tuning are future work. The common alternate-tuning patterns were checked against [Fender's alternate tuning guide](https://www.fender.com/articles/setup/alternate-guitar-tuning) and [TrueFire's tuning explorer](https://truefire.com/learn/alternate-guitar-tunings).
 
 ### Build and analyze a progression
 
 1. Create a chord on the fretboard and choose the intended alternative name in the chord panel, if needed.
 2. In **Chord progression**, press **Add to sequence**. The card captures that interpretation and fingering. Repeated chords can be added intentionally; each card counts as one equal-duration event.
 3. Build the next chord and add it. Use **Move earlier**, **Move later**, and **Remove** on cards to edit their order. Examples append their chords to the existing sequence and never replace it.
-4. Select **Load on fretboard** to restore a card's exact fingering and interpretation. Editing that fingering does not alter the saved card; add a new card to keep the edit.
+4. Select **Load on fretboard** to restore a card's exact tuning, fingering, and interpretation. Its tuning is shown on the card. Editing that fingering or changing the current tuning does not alter the saved card; add a new card to keep the edit.
 5. Compare **Possible keys**, select an alternative, or inspect any major/minor key from the selector. **Automatic** returns to the strongest current candidate.
 
 Key choices apply to the progression only; they do not change fretboard modes, note selections, or the individual chord recognizer. One chord displays degrees but is not enough to establish a key. The sequence is held in this tab's memory and is cleared on reload. Saving, export, playback, durations, and modulation analysis are future additions.
@@ -133,7 +151,9 @@ The selection array follows the on-screen order (string 1 through string 6):
 // null = muted; 0 = open; 1…24 = fret
 ```
 
-`getNote()` calculates an individual note. `withStringFret()` returns a new selection array without mutating the old one. `getSelectedNotes()` keeps all selected notes, including duplicate pitches. `getSelectionSummary()` sorts a copy by MIDI pitch to find the bass and deduplicates pitch classes for analysis. These functions do not depend on the DOM.
+`getNote(stringIndex, fret, accidental, tuningId)` calculates an individual note using the selected profile's open-string MIDI value; omitting `tuningId` preserves the standard-tuning API. Profiles are immutable and unknown IDs are rejected. `withStringFret()` returns a new selection array without mutating the old one. `getSelectedNotes()` keeps all selected notes, including duplicate pitches. `getSelectionSummary()` sorts a copy by MIDI pitch to find the bass and deduplicates pitch classes for analysis. These functions do not depend on the DOM.
+
+`adaptStandardShape()` preserves the actual MIDI pitches of a named example using `newFret = standardOpenMidi + originalFret - selectedOpenMidi`. Muted strings stay muted; out-of-range results are rejected instead of silently clamped. The built-in examples remain within 24 frets in all eight profiles. Changing tuning directly preserves positions, while loading a named example preserves pitches: these are distinct user actions. Progression snapshots store `tuningId` and their original pitch classes so subsequent retuning cannot silently reinterpret a saved sequence.
 
 ## How exact chord recognition works
 
@@ -218,7 +238,7 @@ With Node.js installed, run the automated regression suite from the project fold
 node --test tests/*.test.cjs
 ```
 
-The 50 tests retain the original 150-position and 40-template regressions, and cover scale families, parent relationships, all 336 rooted collections, known-chord precedence, contextual naming, the exact screenshot fingering, and bilingual name search with exact and enharmonic tonics. Progression tests cover all 12 transpositions of ii–V–I, natural/harmonic minor, relative-key alternatives, ordering, slash basses, chromatic roots, and every chord template in all 24 key comparisons. Exhaustive sweeps over all 4,096 pitch-class sets check strict-candidate coverage, complete scale containment/outside reporting, and that every derived candidate explains all selected pitches without silently inventing tones. This verifies consistency of the supported model, not universal correctness of every musical interpretation.
+The 56 tests retain the original 150-position and 40-template regressions, and cover scale families, parent relationships, all 336 rooted collections, known-chord precedence, contextual naming, the exact screenshot fingering, and bilingual name search with exact and enharmonic tonics. Tuning tests cover 1,200 playable positions across eight profiles, independent open-note fixtures, Drop D isolation, open-tuning recognition, pitch-preserving example adaptation, invalid inputs, and saved tuning preferences. Progression tests cover all 12 transpositions of ii–V–I, natural/harmonic minor, relative-key alternatives, ordering, slash basses, chromatic roots, and every chord template in all 24 key comparisons. Exhaustive sweeps over all 4,096 pitch-class sets check strict-candidate coverage, complete scale containment/outside reporting, and that every derived candidate explains all selected pitches without silently inventing tones. This verifies consistency of the supported model, not universal correctness of every musical interpretation.
 
 The tests use Node's built-in runner; the application itself does not require Node. The recognition suite loads the production engine directly. The fretboard suite evaluates its production domain code before the DOM layer.
 
@@ -245,6 +265,8 @@ Useful regression checks when editing the project:
 Search-menu browser checks cover live filtering, no results, clearing, mouse and keyboard selection, Escape and outside dismissal, automatic suggestions, quick selection, TR / EN labels, unchanged frets while searching, and menu bounds at 320 and 1440 pixels.
 
 Progression browser checks cover all three appendable examples, exact alternative/derived interpretation recall, reordering, removal, empty/single states, the 16-card limit, manual/automatic keys, outside pitches, unchanged fretboard selections, both languages, accidentals, and layouts at 1440, 390, and 320 pixels.
+
+Tuning browser checks cover the header selector, retained frets during retuning, updated string labels and octaves, open-tuning chord recognition, mode rings and outside notes after retuning, adapted examples, progression tuning capture/recall, reload preferences, TR/EN, sharp/flat spelling, keyboard selection at fret 24, and 1440/390/320-pixel layouts.
 
 ## Publish with GitHub Pages
 
@@ -275,7 +297,7 @@ The site map lives under this project URL. No project-level `robots.txt` is prov
 | v0.2 | Custom chord recognition, alternate names, intervals, inversions | Implemented |
 | v0.3 | Scale/mode finder and contextual chord interpretations | Implemented |
 | v0.4 | Editable chord sequences, possible keys, Roman degrees | First version implemented |
-| v0.5 | Alternate tunings | Planned |
+| v0.5 | Eight alternate/standard tuning profiles and tuning-aware snapshots | Implemented |
 | v0.6 | Chord playback | Planned |
 | v0.7 | Microphone / connected guitar input | Research |
 | v0.8 | Audio-to-MIDI conversion | Research |

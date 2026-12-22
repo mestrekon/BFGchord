@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const source = readFileSync(join(__dirname, '../script.js'), 'utf8');
 const context = vm.createContext({});
 vm.runInContext(source.split('// TRANSLATIONS')[0], context);
-const domain = vm.runInContext('({ Guitar, getNote, createSelection, withStringFret, getSelectedNotes, getSelectionSummary })', context);
+const domain = vm.runInContext('({ Guitar, Tunings, getTuning, adaptStandardShape, getNote, createSelection, withStringFret, getSelectedNotes, getSelectionSummary })', context);
 const plain = value => JSON.parse(JSON.stringify(value));
 
 test('standard tuning, open-string octaves and all 150 playable positions', () => {
@@ -125,5 +125,86 @@ test('valid saved display preferences load without persisting musical selections
     assert.equal(result.showNotes, false);
     assert.equal(result.showScale, true);
     assert.deepEqual(result.selection, [null, null, null, null, null, null]);
+  }
+});
+
+test('all eight tunings have independent open-note fixtures and 1,200 correct positions', () => {
+  const fixtures = {
+    standard: ['E4','B3','G3','D3','A2','E2'],
+    dropD: ['E4','B3','G3','D3','A2','D2'],
+    doubleDropD: ['D4','B3','G3','D3','A2','D2'],
+    dadgad: ['D4','A3','G3','D3','A2','D2'],
+    openD: ['D4','A3','F♯3','D3','A2','D2'],
+    openG: ['D4','B3','G3','D3','G2','D2'],
+    halfStepDown: ['D♯4','A♯3','F♯3','C♯3','G♯2','D♯2'],
+    wholeStepDown: ['D4','A3','F3','C3','G2','D2']
+  };
+  assert.equal(domain.Tunings.length,8);
+  for(const [id,labels] of Object.entries(fixtures)) {
+    const profile=domain.getTuning(id);
+    assert.ok(Object.isFrozen(profile) && Object.isFrozen(profile.midi));
+    labels.forEach((label,index)=>{
+      const open=domain.getNote(index,0,'sharp',id);
+      assert.equal(open.label,label);
+      for(let fret=0;fret<=24;fret++) {
+        const note=domain.getNote(index,fret,'sharp',id);
+        assert.equal(note.midi,open.midi+fret);
+        assert.equal(note.pitchClass,(open.pitchClass+fret)%12);
+        assert.equal(domain.getNote(index,fret,'flat',id).midi,note.midi);
+      }
+      assert.equal(domain.getNote(index,24,'sharp',id).octave,open.octave+2);
+    });
+  }
+});
+
+test('Drop D changes only the sixth string and preserves real bass calculation', () => {
+  for(let index=0;index<5;index++) assert.equal(domain.getNote(index,8,'sharp','dropD').midi,domain.getNote(index,8).midi);
+  assert.equal(domain.getNote(5,2,'sharp','dropD').label,'E2');
+  const notes=domain.getSelectionSummary([null,null,null,null,0,24],'sharp','dropD');
+  assert.equal(notes.bass.label,'A2');
+  assert.equal(domain.getNote(5,null,'sharp','dropD'),null);
+});
+
+test('open tunings feed the existing chord and scale engines with real pitches', () => {
+  const Chords=require('../chords.js');
+  const Scales=require('../scales.js');
+  for(const [tuning,root,quality] of [['openD',2,'major'],['openG',7,'major'],['dadgad',2,'sus4']]) {
+    const notes=domain.getSelectedNotes([0,0,0,0,0,0],'sharp',tuning);
+    const result=Chords.analyze(notes);
+    assert.equal(result.candidates[0].root,root);
+    assert.equal(result.candidates[0].template.id,quality);
+    assert.ok(Scales.search(notes).matches.length>0);
+  }
+});
+
+test('example adaptation preserves pitches, mutes, input data, and chord interpretation', () => {
+  const Chords=require('../chords.js');
+  const shapes=[[0,0,0,2,2,0],[0,1,0,2,3,null],[0,1,0,2,0,null],[3,0,3,4,2,0],[1,1,2,0,null,null]];
+  for(const shape of shapes) for(const profile of domain.Tunings) {
+    const original=[...shape];
+    const converted=domain.adaptStandardShape(shape,profile.id);
+    const expected=domain.getSelectedNotes(shape);
+    const actual=domain.getSelectedNotes(converted,'sharp',profile.id);
+    assert.deepEqual(plain(actual.map(note=>note.midi)),plain(expected.map(note=>note.midi)));
+    assert.deepEqual(converted.map(fret=>fret===null),domain.adaptStandardShape(shape).map(fret=>fret===null));
+    assert.deepEqual(shape,original);
+    assert.deepEqual(Chords.analyze(actual),Chords.analyze(expected));
+  }
+});
+
+test('unknown tunings and unplayable adapted positions fail explicitly', () => {
+  assert.throws(()=>domain.getTuning('unknown'),{name:'RangeError'});
+  assert.throws(()=>domain.getNote(0,0,'sharp','unknown'),{name:'RangeError'});
+  assert.throws(()=>domain.adaptStandardShape([0,0]),{name:'RangeError'});
+  assert.throws(()=>domain.adaptStandardShape([24,0,0,0,0,0],'wholeStepDown'),{name:'RangeError'});
+});
+
+test('only known tuning preferences are restored; chord sequences still reset', () => {
+  const prefix=source.split('const elements =')[0];
+  for(const [saved,expected] of [['dropD','dropD'],['openG','openG'],['unknown','standard'],[null,'standard'],[{},'standard']]) {
+    const prefs=vm.createContext({localStorage:{getItem(){return JSON.stringify({tuningId:saved,progression:[1,2]});}}});
+    vm.runInContext(prefix,prefs);
+    assert.equal(vm.runInContext('state.tuningId',prefs),expected);
+    assert.deepEqual(plain(vm.runInContext('state.progression',prefs)),[]);
   }
 });
