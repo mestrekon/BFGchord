@@ -6,7 +6,7 @@
 
 BFGchord is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; this release connects explainable chord recognition, scale and mode exploration, and ordered chord progressions.
 
-**Current release: v0.6.2 — Loop chord sequences.** Enable **Loop on** beside the sequence controls to repeat the progression until stopped. Loop can be toggled during playback; turning it off finishes the current pass. Tempo, current-card highlighting, mixed tunings, and the sample-free sound remain available.
+**Current release: v0.6.3 — Cleaner playback controls.** Removed the audio-download badge from the fretboard controls. Enable **Loop on** beside the sequence controls to repeat the progression until stopped. Loop can be toggled during playback; turning it off finishes the current pass. Tempo, current-card highlighting, mixed tunings, and the sample-free sound remain available.
 
 ## Features
 
