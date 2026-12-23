@@ -5,7 +5,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 const Playback = require('../sequencer.js');
 const flush = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); };
-function rig({ renderTime = 0, deferred = false, rejection = false } = {}) {
+function rig({ renderTime = 0, deferred = false, rejection = false, loop = false } = {}) {
   let time = 0, serial = 0;
   const timers = new Map(), calls = [], states = [], pending = [];
   let stops = 0;
@@ -18,7 +18,7 @@ function rig({ renderTime = 0, deferred = false, rejection = false } = {}) {
       return true;
     }
   };
-  const sequencer = Playback.createSequencer({ player, now: () => time,
+  const sequencer = Playback.createSequencer({ player, loop, now: () => time,
     schedule(fn, delay) { const id = ++serial; timers.set(id, { due: time + delay, fn }); return id; },
     cancel: id => timers.delete(id), onState: value => states.push(value) });
   async function tick(target, late = false) {
@@ -34,6 +34,74 @@ function rig({ renderTime = 0, deferred = false, rejection = false } = {}) {
   return { sequencer, calls, states, timers, pending, tick, stops: () => stops };
 }
 const steps = () => [60, 67, 69, 65].map((midi, index) => ({ id: index + 20, notes: [{ midi, stringNumber: 1 }, { midi: midi - 12, stringNumber: 6 }] }));
+
+test('loop repeats all chords at the same absolute tempo until explicitly stopped', async () => {
+  const r = rig({loop:true});
+  await r.sequencer.start(steps(),120);
+  await r.tick(16000);
+  assert.deepEqual(r.calls.map(call=>call.notes[0].midi),[60,67,69,65,60,67,69,65,60]);
+  assert.deepEqual(r.calls.map(call=>call.at),[0,2000,4000,6000,8000,10000,12000,14000,16000]);
+  assert.equal(r.sequencer.status().state,'playing');
+  assert.equal(r.sequencer.status().index,0);
+  assert.equal(r.timers.size,1);
+  assert.ok(r.states.every(state=>state.state!=='complete'));
+  const stale = [...r.timers.values()][0].fn;
+  r.sequencer.stop(); stale(); await r.tick(40000);
+  assert.equal(r.calls.length,9);
+  assert.equal(r.sequencer.status().state,'stopped');
+  assert.equal(r.timers.size,0);
+});
+
+test('single-chord loops repeat without losing the active step or leaking timers', async () => {
+  const r = rig({loop:true});
+  await r.sequencer.start(steps().slice(0,1),200);
+  await r.tick(3600);
+  assert.equal(r.calls.length,4);
+  assert.equal(r.sequencer.status().stepId,20);
+  assert.equal(r.timers.size,1);
+  r.sequencer.stop();
+});
+
+test('loop can be enabled during a pass and disabled to finish the current pass', async () => {
+  const r = rig();
+  await r.sequencer.start(steps(),120);
+  await r.tick(6000); r.sequencer.setLoop(true);
+  await r.tick(8000);
+  assert.equal(r.calls.length,5);
+  assert.equal(r.sequencer.status().stepId,20);
+  r.sequencer.setLoop(false);
+  await r.tick(14000);
+  assert.equal(r.sequencer.status().state,'playing');
+  assert.equal(r.sequencer.status().stepId,23);
+  await r.tick(16000);
+  assert.equal(r.calls.length,8);
+  assert.equal(r.sequencer.status().state,'complete');
+  assert.equal(r.timers.size,0);
+});
+
+test('loop activation never revives stopped or delayed audio and validates its setting', async () => {
+  const r = rig({deferred:true});
+  const start = r.sequencer.start(steps());
+  r.sequencer.setLoop(true); r.sequencer.stop();
+  r.pending[0].resolve(true); assert.equal(await start,false);
+  await r.tick(30000);
+  assert.equal(r.calls.length,1);
+  r.sequencer.setLoop(false); r.sequencer.setLoop(true);
+  assert.equal(r.sequencer.status().state,'stopped');
+  assert.equal(r.timers.size,0);
+  for(const value of [1,'true',null]) assert.throws(()=>r.sequencer.setLoop(value),TypeError);
+  assert.throws(()=>rig({loop:'yes'}),TypeError);
+});
+
+test('interrupted loop timers stop instead of bursting through overdue passes', async () => {
+  const r = rig({loop:true});
+  await r.sequencer.start(steps().slice(0,1),120);
+  await r.tick(6000,true);
+  assert.equal(r.calls.length,1);
+  assert.equal(r.sequencer.status().state,'error');
+  assert.equal(r.sequencer.status().error,'timing');
+  assert.equal(r.timers.size,0);
+});
 
 test('all chords play once in order, four beats each, and completion releases the instrument', async () => {
   const r = rig();

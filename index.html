@@ -31,14 +31,14 @@
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c5ef8a'/%3E%3Cpath d='M20 12v40m12-40v40m12-40v40M12 24h40M12 40h40' stroke='%23101714' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23101714'/%3E%3C/svg%3E">
   <!-- Bump all asset versions together when publishing to avoid mixed cached releases. -->
-  <link rel="stylesheet" href="./style.css?v=0.6.1">
-  <script src="./chords.js?v=0.6.1" defer></script>
-  <script src="./scales.js?v=0.6.1" defer></script>
-  <script src="./progressions.js?v=0.6.1" defer></script>
-  <script src="./library.js?v=0.6.1" defer></script>
-  <script src="./audio.js?v=0.6.1" defer></script>
-  <script src="./sequencer.js?v=0.6.1" defer></script>
-  <script src="./script.js?v=0.6.1" defer></script>
+  <link rel="stylesheet" href="./style.css?v=0.6.2">
+  <script src="./chords.js?v=0.6.2" defer></script>
+  <script src="./scales.js?v=0.6.2" defer></script>
+  <script src="./progressions.js?v=0.6.2" defer></script>
+  <script src="./library.js?v=0.6.2" defer></script>
+  <script src="./audio.js?v=0.6.2" defer></script>
+  <script src="./sequencer.js?v=0.6.2" defer></script>
+  <script src="./script.js?v=0.6.2" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace" data-i18n="skip">Klavyeye geç</a>
@@ -48,7 +48,7 @@
       <span>BFG<span class="brand-light">chord</span><span class="brand-period">.</span></span>
     </a>
     <nav class="library-nav" aria-label="Kayıtlar / Library"><button type="button" class="button button-secondary" id="library-toggle" aria-controls="saved-library" aria-expanded="false"><span data-i18n="savedLibrary">Kaydedilenler</span><span class="library-count" id="library-count">0</span></button></nav>
-    <div class="header-meta"><span class="version">v0.6.1 <span data-i18n="version">Dizileri dinle</span></span>
+    <div class="header-meta"><span class="version">v0.6.2 <span data-i18n="version">Döngülü çalma</span></span>
       <div class="segmented language-switch" role="group" aria-label="Dil / Language">
         <button type="button" data-language="tr" aria-pressed="true" lang="tr">TR</button>
         <button type="button" data-language="en" aria-pressed="false" lang="en">EN</button>
@@ -148,8 +148,8 @@
       <div class="progression-toolbar"><div class="progression-current"><span class="small-label" data-i18n="currentChord">KLAVYEDEKİ AKOR</span><strong id="progression-current">—</strong></div><button type="button" class="button button-primary" id="progression-add" disabled data-i18n="addProgression">Diziye ekle</button><button type="button" class="button button-secondary" id="save-progression" disabled data-i18n="saveProgression">Diziyi kaydet</button><button type="button" class="button button-quiet" id="progression-clear" disabled data-i18n="clearProgression">Diziyi temizle</button></div>
       <p class="progression-hint" id="progression-add-hint"></p>
       <div class="progression-playback" id="progression-playback" role="group" aria-label="Dizi çalma">
-        <div class="progression-playback-actions"><button type="button" class="button button-primary" id="progression-play" disabled data-i18n="playProgression">Diziyi çal</button><button type="button" class="button button-secondary" id="progression-stop" disabled data-i18n="stopProgression">Diziyi durdur</button><button type="button" class="button button-quiet" id="progression-mute" aria-pressed="false"><span id="progression-mute-label">Sesi kapat</span></button><label class="progression-tempo"><span data-i18n="progressionTempo">Tempo (BPM)</span><input type="number" id="progression-tempo" min="40" max="200" step="1" value="90" inputmode="numeric" aria-describedby="progression-playback-hint"></label></div>
-        <p class="progression-playback-hint" id="progression-playback-hint" data-i18n="progressionPlaybackHint">Her akor 4 vuruş. Ses düzeyi, yukarıdaki gitar sesi ayarıyla ortaktır.</p>
+        <div class="progression-playback-actions"><button type="button" class="button button-primary" id="progression-play" disabled data-i18n="playProgression">Diziyi çal</button><button type="button" class="button button-secondary" id="progression-stop" disabled data-i18n="stopProgression">Diziyi durdur</button><button type="button" class="button button-secondary" id="progression-loop" aria-pressed="false" aria-describedby="progression-playback-hint">Döngü kapalı</button><button type="button" class="button button-quiet" id="progression-mute" aria-pressed="false"><span id="progression-mute-label">Sesi kapat</span></button><label class="progression-tempo"><span data-i18n="progressionTempo">Tempo (BPM)</span><input type="number" id="progression-tempo" min="40" max="200" step="1" value="90" inputmode="numeric" aria-describedby="progression-playback-hint"></label></div>
+        <p class="progression-playback-hint" id="progression-playback-hint" data-i18n="progressionPlaybackHint">Her akor 4 vuruş. Döngü açıksa tekrarlar. Ses düzeyi, yukarıdaki gitar sesi ayarıyla ortaktır.</p>
         <p class="progression-playback-status" id="progression-playback-status" role="status" aria-live="polite"></p>
       </div>
       <div class="progression-examples"><span data-i18n="progressionExamples">Örnek dizi ekle:</span><button type="button" data-progression="pop">C · G · Am · F</button><button type="button" data-progression="jazz">Dm7 · G7 · Cmaj7</button><button type="button" data-progression="minor">Am · Dm · E · Am</button></div>

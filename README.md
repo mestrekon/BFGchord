@@ -6,11 +6,12 @@
 
 BFGchord is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; this release connects explainable chord recognition, scale and mode exploration, and ordered chord progressions.
 
-**Current release: v0.6.1 — Play chord sequences.** Use **Play sequence** in the progression panel to hear chords in order, with four beats per chord and an adjustable 40–200 BPM tempo. The current card is highlighted. Each step uses its own saved tuning and fingering; playback preserves the working fretboard. Existing note/chord playback, saved library, and sample-free guitar sound remain available.
+**Current release: v0.6.2 — Loop chord sequences.** Enable **Loop on** beside the sequence controls to repeat the progression until stopped. Loop can be toggled during playback; turning it off finishes the current pass. Tempo, current-card highlighting, mixed tunings, and the sample-free sound remain available.
 
 ## Features
 
 - Ordered progression playback with tempo, current-card highlighting, shared mute/volume, and independent sequence Stop.
+- Optional loop playback, live on/off switching, keyboard-accessible pressed state, and a remembered browser preference.
 - Saved mixed-tuning sequences play their actual fretted pitches without replacing the working fretboard.
 - Note playback for all 24 frets and open strings across all eight tunings, using the actual selected MIDI pitches.
 - **Play all** strums selected strings low to high, including doublings and sparse shapes; analysis never adds unplayed chord tones to playback.
@@ -114,7 +115,8 @@ Key choices apply to the progression only; they do not change fretboard modes, n
 1. Add chords or an example progression. To play a saved progression, open **Saved library** and append it to the working sequence first.
 2. Set **Tempo (BPM)** from 40 to 200, then press **Play sequence**. Every chord occupies four beats; at 120 BPM each chord lasts two seconds. Tempo is a shared browser preference, not a per-library-item setting.
 3. The status names the current chord and its position, and the corresponding card has a green outline and `aria-current="step"`. Every step uses its own tuning and six-string fingering, including doublings and muted strings. Playback does not change the fretboard selection or its tuning.
-4. Use **Stop sequence**, the upper **Stop**, or **Mute** to end playback. Volume is shared with the guitar controls. Setting volume to zero also stops the sequence. Starting again always begins with the first chord; there is no automatic repeat.
+4. Use **Stop sequence**, the upper **Stop**, or **Mute** to end playback. Volume is shared with the guitar controls. Setting volume to zero also stops the sequence. Starting again always begins with the first chord. Loop is off by default.
+5. Press **Loop off** to enable **Loop on**, then play. After the last chord's four beats, playback returns to the first chord at the same tempo and continues until stopped. The button also works during a pass. Turning it off completes the current pass; **Stop sequence** stops immediately. The loop choice persists in the same browser without automatically playing anything on reload and is shared across saved/working progressions.
 
 Changing tempo, editing/clearing/reordering the sequence, loading another shape, retuning, playing a fretboard note, or leaving/hiding the page cancels the sequence and its future chords. Muting then unmuting never restarts it. Choosing another analysis key or interface language leaves playback running. Named library entries retain their previous data format; no migration or extra audio download is required.
 
@@ -306,13 +308,15 @@ With Node.js installed, run the automated regression suite from the project fold
 node --test tests/*.test.cjs
 ```
 
-The 95 tests retain the original 150-position and 40-template regressions, and cover scale families, parent relationships, all 336 rooted collections, known-chord precedence, contextual naming, the exact screenshot fingering, and bilingual name search with exact and enharmonic tonics. Tuning tests cover 1,200 playable positions across eight profiles, independent open-note fixtures, Drop D isolation, open-tuning recognition, pitch-preserving example adaptation, invalid inputs, and saved tuning preferences. Progression tests cover all 12 transpositions of ii–V–I, natural/harmonic minor, relative-key alternatives, ordering, slash basses, chromatic roots, and every chord template in all 24 key comparisons. Exhaustive sweeps over all 4,096 pitch-class sets check strict-candidate coverage, complete scale containment/outside reporting, and that every derived candidate explains all selected pitches without silently inventing tones. This verifies consistency of the supported model, not universal correctness of every musical interpretation.
+The 101 tests retain the original 150-position and 40-template regressions, and cover scale families, parent relationships, all 336 rooted collections, known-chord precedence, contextual naming, the exact screenshot fingering, and bilingual name search with exact and enharmonic tonics. Tuning tests cover 1,200 playable positions across eight profiles, independent open-note fixtures, Drop D isolation, open-tuning recognition, pitch-preserving example adaptation, invalid inputs, and saved tuning preferences. Progression tests cover all 12 transpositions of ii–V–I, natural/harmonic minor, relative-key alternatives, ordering, slash basses, chromatic roots, and every chord template in all 24 key comparisons. Exhaustive sweeps over all 4,096 pitch-class sets check strict-candidate coverage, complete scale containment/outside reporting, and that every derived candidate explains all selected pitches without silently inventing tones. This verifies consistency of the supported model, not universal correctness of every musical interpretation.
 
 Library tests cover named chord/mixed-tuning progression round trips, exact alternative and composed interpretation recall across all eight tunings and both spellings, duplicate names, rename/delete/undo, stale-tab mutations, malformed/future schema preservation, blocked reads, failed writes, input bounds, and the 100-item / 16-step limits.
 
 Audio tests render every used pitch (MIDI 38–88) and check finite bounded samples, decay, and fundamental-frequency energy. They also cover 44.1/48 kHz output, lazy context creation, low-to-high timing, six-voice limits, string replacement, Stop/Mute/zero-volume cancellation during delayed resume, stale failures, cache eviction, disposal, blocked/unsupported output, invalid inputs, and persisted sound preferences. Graph lifecycle tests use a small Web Audio fake; they do not establish physical speaker output or subjective tone quality.
 
 Sequencer tests use a controllable monotonic clock and instrument to verify ordering, four-beat durations, bounded input, repeated chords, snapshot isolation, absolute deadlines, cancellation during activation and between chords, stale callbacks/failures, completion, and interrupted timers. Production-domain checks cover mixed-tuning pitch mapping across all eight profiles and valid/invalid saved tempo preferences.
+
+Loop regressions cover repeated full passes at absolute deadlines, a single-chord loop, live enable/disable with end-of-pass completion, Stop and stale-callback cancellation, delayed activation, interrupted loop timers, and strict boolean preferences. Loops keep one pending timer rather than accumulating a new timer list for each pass.
 
 The interpretation suite additionally checks all 2,431 sets with three to six distinct pitch classes. Every tested set receives at least one explicit name with exact sounded-pitch coverage, unique interval-role signatures, and no duplicate compact names. The audit establishes coverage for the supported naming model; it does not prove that every generated name is the most useful musical interpretation. Short-name ordering, retained primary readings, sparse states, and repeated-bass constraints are tested separately.
 
@@ -351,6 +355,8 @@ Library browser checks cover save dialogs, persistence after reload, mixed-tunin
 Audio browser checks cover visible playing/completion states, single/open-string and keyboard fret-24 playback, all-selected-string playback, Stop, Mute, zero volume, retuning during playback, persisted non-default volume and mute settings, Escape dismissal, TR/EN, and 1440/390/320-pixel layouts. The session's system-audio capture tool was unavailable, so physical output and listening quality were not automatically verified. Other browser engines and mobile hardware remain manual checks.
 
 Sequence browser checks cover C–G–Am–F in order, loading/playing a saved six-step mixed-tuning progression, current-card markers, natural completion, replay after reordering, shared mute and zero volume, both Stop controls (including silent gaps), fretboard interruption, clearing during playback, tempo changes/validation/persistence, preserved fretboard selection, TR/EN, and 1440/390/320-pixel layouts. System-audio listening remains outside the automated checks.
+
+Loop browser checks verify last-to-first transitions over multiple passes, immediate Stop, enabling/disabling while playing, end-of-pass completion after disabling, mute/unmute without automatic restart, persistence without autoplay, keyboard operation, English/Turkish labels, and 320-pixel layout bounds.
 
 ## Publish with GitHub Pages
 

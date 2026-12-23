@@ -19,12 +19,17 @@ const ProgressionPlayback = (() => {
       return { id: step.id ?? index, notes };
     });
   }
-  function createSequencer({ player, now = () => performance.now(), schedule = (fn, delay) => setTimeout(fn, delay), cancel = id => clearTimeout(id), onState = () => {} }) {
-    let view = { state: "idle", index: -1, total: 0, stepId: null, bpm: 90, error: null };
+  function createSequencer({ player, loop = false, now = () => performance.now(), schedule = (fn, delay) => setTimeout(fn, delay), cancel = id => clearTimeout(id), onState = () => {} }) {
+    if (typeof loop !== "boolean") throw new TypeError("Loop must be a boolean.");
+    let view = { state: "idle", index: -1, total: 0, stepId: null, bpm: 90, error: null, loop };
     let generation = 0, timer = null;
     const status = () => ({ ...view });
     const active = () => view.state === "preparing" || view.state === "playing";
     function update(value) { view = { ...view, ...value }; onState(status()); }
+    function setLoop(value) {
+      if (typeof value !== "boolean") throw new TypeError("Loop must be a boolean.");
+      update({ loop: value });
+    }
     function clearTimer() { if (timer !== null) cancel(timer); timer = null; }
     function stop({ reset = false } = {}) {
       const wasActive = active();
@@ -56,14 +61,17 @@ const ProgressionPlayback = (() => {
         }
         async function advance(index) {
           if (token !== generation) return;
-          if (index === steps.length) { finish("complete"); return; }
+          const stepIndex = index % steps.length;
+          // Keep absolute deadlines across passes. Turning loop off completes
+          // the current pass without cutting its last chord short.
+          if (stepIndex === 0 && !view.loop) { finish("complete"); return; }
           // A stalled/background timer must not rush through missed chords.
           if (now() - (origin + index * duration) >= duration) { finish("error", "timing"); return; }
           try {
-            const played = await player.play(steps[index].notes, { replaceAll: true });
+            const played = await player.play(steps[stepIndex].notes, { replaceAll: true });
             if (token !== generation) return;
             if (!played) { finish("stopped"); return; }
-            update({ state: "playing", index, stepId: steps[index].id });
+            update({ state: "playing", index: stepIndex, stepId: steps[stepIndex].id });
             queue(index + 1);
           } catch (error) { if (token === generation) finish("error", error.code ?? "blocked"); }
         }
@@ -74,7 +82,7 @@ const ProgressionPlayback = (() => {
         return false;
       }
     }
-    return Object.freeze({ start, stop, status, active });
+    return Object.freeze({ start, stop, status, active, setLoop });
   }
   return Object.freeze({ createSequencer, stepDuration });
 })();

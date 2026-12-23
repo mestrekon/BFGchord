@@ -311,6 +311,7 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 .progression-hint { margin-top: 10px; }
 .progression-playback { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: #131d17; }
 .progression-playback-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#progression-loop[aria-pressed="true"] { color: var(--accent); background: #2c4027; border-color: var(--accent); }
 .progression-tempo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; color: var(--muted); font-size: .875rem; }
 .progression-tempo input { min-height: 42px; width: 88px; padding: 8px 10px; color: var(--text); background: var(--bg); border: 1px solid #536b50; border-radius: 8px; font-size: 1rem; }
 .progression-playback-hint { margin-top: 10px; color: var(--muted); font-size: .875rem; }

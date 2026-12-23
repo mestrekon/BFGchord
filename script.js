@@ -126,9 +126,10 @@ function getProgressionPlaybackSteps(entries, accidental = "sharp") {
 // TRANSLATIONS — visible text, dynamic summaries, and accessible names live here.
 const translations = {
   tr: {
-    pageTitle: "BFGchord | Akor, Gam ve Progresyon Analizi", skip: "Klavyeye geç", version: "Dizileri dinle",
+    pageTitle: "BFGchord | Akor, Gam ve Progresyon Analizi", skip: "Klavyeye geç", version: "Döngülü çalma",
+    progressionLoopOn: "Döngü açık", progressionLoopOff: "Döngü kapalı", progressionLoopHint: "Açıkken son akordan sonra başa döner. Kapatırsan mevcut tur bitince durur.",
     progressionPlayback: "Dizi çalma", playProgression: "Diziyi çal", stopProgression: "Diziyi durdur", progressionTempo: "Tempo (BPM)",
-    progressionPlaybackHint: "Her akor 4 vuruş. Ses düzeyi, yukarıdaki gitar sesi ayarıyla ortaktır.",
+    progressionPlaybackHint: "Her akor 4 vuruş. Döngü açıksa tekrarlar. Ses düzeyi, yukarıdaki gitar sesi ayarıyla ortaktır.",
     progressionPlaybackReady: "Akorları sırayla dinlemek için Diziyi çal düğmesine bas.", progressionPlaybackEmpty: "Çalmak için diziye en az bir akor ekle.",
     progressionPlaybackPreparing: "Dizi hazırlanıyor…", progressionPlaybackStopped: "Dizi durduruldu. Yeniden çalınca ilk akordan başlar.", progressionPlaybackComplete: "Dizi tamamlandı.",
     progressionPlaybackCurrent: (index, total, name) => `Çalınıyor: ${index} / ${total} · ${name}`, progressionPlayingCard: "Çalınıyor",
@@ -220,9 +221,10 @@ const translations = {
     cleared: "Tüm teller susturuldu.", opened: "Tüm teller açık.", exampleLoaded: "Örnek şekil yüklendi.", updated: "Görünüm güncellendi."
   },
   en: {
-    pageTitle: "BFGchord | Chord, Scale & Progression Analysis", skip: "Skip to fretboard", version: "Listen to sequences",
+    pageTitle: "BFGchord | Chord, Scale & Progression Analysis", skip: "Skip to fretboard", version: "Loop playback",
+    progressionLoopOn: "Loop on", progressionLoopOff: "Loop off", progressionLoopHint: "When on, the last chord returns to the first. Turning it off finishes the current pass.",
     progressionPlayback: "Sequence playback", playProgression: "Play sequence", stopProgression: "Stop sequence", progressionTempo: "Tempo (BPM)",
-    progressionPlaybackHint: "Each chord lasts 4 beats. Volume is shared with the guitar audio controls above.",
+    progressionPlaybackHint: "Each chord lasts 4 beats. Loop repeats the sequence. Volume is shared with the guitar audio controls above.",
     progressionPlaybackReady: "Press Play sequence to hear the chords in order.", progressionPlaybackEmpty: "Add at least one chord to play a sequence.",
     progressionPlaybackPreparing: "Preparing sequence…", progressionPlaybackStopped: "Sequence stopped. Playing again starts from the first chord.", progressionPlaybackComplete: "Sequence complete.",
     progressionPlaybackCurrent: (index, total, name) => `Playing: ${index} / ${total} · ${name}`, progressionPlayingCard: "Playing",
@@ -329,6 +331,7 @@ const state = {
   chordViewLimit: 6,
   progression: [], progressionNextId: 1, progressionKey: null,
   progressionTempo: 90,
+  progressionLoop: false,
   scaleRoot: "all", scaleFamily: "all", scaleChoice: null, pinnedScale: null, activeScale: null, showScale: false, showAllScales: false,
   scaleMenuOpen: false, scaleQuery: "", scaleMenuIds: [], scaleMenuCursor: 0,
   focus: { stringIndex: 0, fret: 0 }
@@ -345,6 +348,7 @@ try {
   if (typeof saved?.audioMuted === "boolean") state.audioMuted = saved.audioMuted;
   if (typeof saved?.audioVolume === "number" && Number.isFinite(saved.audioVolume) && saved.audioVolume >= 0 && saved.audioVolume <= 1) state.audioVolume = saved.audioVolume;
   if (Number.isInteger(saved?.progressionTempo) && saved.progressionTempo >= 40 && saved.progressionTempo <= 200) state.progressionTempo = saved.progressionTempo;
+  if (typeof saved?.progressionLoop === "boolean") state.progressionLoop = saved.progressionLoop;
   if (Tunings.some(tuning => tuning.id === saved?.tuningId)) state.tuningId = saved.tuningId;
 } catch { /* Missing, blocked, or malformed storage: use the defaults. */ }
 
@@ -352,6 +356,7 @@ const elements = {
   progressionPlayback: document.querySelector("#progression-playback"), progressionPlay: document.querySelector("#progression-play"), progressionStop: document.querySelector("#progression-stop"),
   progressionMute: document.querySelector("#progression-mute"), progressionMuteLabel: document.querySelector("#progression-mute-label"), progressionTempo: document.querySelector("#progression-tempo"),
   progressionPlaybackStatus: document.querySelector("#progression-playback-status"),
+  progressionLoop: document.querySelector("#progression-loop"),
   audioControls: document.querySelector("#audio-controls"), audioPlay: document.querySelector("#audio-play"), audioStop: document.querySelector("#audio-stop"),
   audioMute: document.querySelector("#audio-mute"), audioMuteLabel: document.querySelector("#audio-mute-label"), audioVolume: document.querySelector("#audio-volume"),
   audioVolumeOutput: document.querySelector("#audio-volume-output"), audioVolumeSummary: document.querySelector("#audio-volume-summary"),
@@ -409,7 +414,7 @@ const audioPlayer = GuitarAudio.createPlayer({ volume: state.audioVolume, muted:
   audioState = status;
   updateAudioControls();
 } });
-const sequencePlayer = ProgressionPlayback.createSequencer({ player: audioPlayer, onState() { updateAudioControls(); } });
+const sequencePlayer = ProgressionPlayback.createSequencer({ player: audioPlayer, loop: state.progressionLoop, onState() { updateAudioControls(); } });
 
 const exampleShapes = Object.freeze({
   em: [0, 0, 0, 2, 2, 0], c: [0, 1, 0, 2, 3, null], am7: [0, 1, 0, 2, 0, null],
@@ -425,7 +430,7 @@ function t(key, ...args) {
 
 function savePreferences() {
   try {
-    localStorage.setItem("bfgchord.preferences", JSON.stringify({ language: state.language, accidental: state.accidental, showNotes: state.showNotes, showScale: state.showScale, tuningId: state.tuningId, audioMuted: state.audioMuted, audioVolume: state.audioVolume, progressionTempo: state.progressionTempo }));
+    localStorage.setItem("bfgchord.preferences", JSON.stringify({ language: state.language, accidental: state.accidental, showNotes: state.showNotes, showScale: state.showScale, tuningId: state.tuningId, audioMuted: state.audioMuted, audioVolume: state.audioVolume, progressionTempo: state.progressionTempo, progressionLoop: state.progressionLoop }));
   } catch { /* A storage restriction does not affect the workspace. */ }
 }
 
@@ -813,6 +818,10 @@ function updateProgressionPlayback() {
   elements.progressionPlayback.setAttribute("aria-label", t("progressionPlayback"));
   elements.progressionPlay.disabled = !audioSupported || !state.progression.length || state.audioMuted || state.audioVolume === 0 || active;
   elements.progressionStop.disabled = !active;
+  elements.progressionLoop.disabled = !audioSupported;
+  elements.progressionLoop.setAttribute("aria-pressed", String(state.progressionLoop));
+  elements.progressionLoop.textContent = t(state.progressionLoop ? "progressionLoopOn" : "progressionLoopOff");
+  elements.progressionLoop.title = t("progressionLoopHint");
   elements.progressionMute.disabled = !audioSupported;
   elements.progressionMute.setAttribute("aria-pressed", String(state.audioMuted));
   elements.progressionMuteLabel.textContent = t(state.audioMuted ? "audioUnmute" : "audioMute");
@@ -1402,6 +1411,11 @@ elements.progressionPlay.addEventListener("click", () => {
   sequencePlayer.start(getProgressionPlaybackSteps(state.progression, state.accidental), state.progressionTempo);
 });
 elements.progressionStop.addEventListener("click", () => sequencePlayer.stop());
+elements.progressionLoop.addEventListener("click", () => {
+  state.progressionLoop = !state.progressionLoop;
+  sequencePlayer.setLoop(state.progressionLoop);
+  savePreferences();
+});
 elements.progressionTempo.addEventListener("change", () => {
   const value = Number(elements.progressionTempo.value);
   if (!Number.isInteger(value) || value < 40 || value > 200) {
