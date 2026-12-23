@@ -122,7 +122,13 @@ function restoreChordSnapshot(snapshot) {
 // TRANSLATIONS — visible text, dynamic summaries, and accessible names live here.
 const translations = {
   tr: {
-    pageTitle: "BFGchord | Akor, Gam ve Progresyon Analizi", skip: "Klavyeye geç", version: "Kayıt kitaplığı",
+    pageTitle: "BFGchord | Akor, Gam ve Progresyon Analizi", skip: "Klavyeye geç", version: "Akorları dinle",
+    audioControls: "Gitar sesi", playAll: "Hepsini çal", audioStop: "Durdur", audioMute: "Sesi kapat", audioUnmute: "Sesi aç", audioVolume: "Ses düzeyi",
+    audioVolumeValue: value => `%${value}`, audioVolumeSummary: value => `Ses düzeyi · %${value}`,
+    audioData: "Gitar tınısı · ek ses indirmesi: 0 MB", audioHint: "Ses açıkken perde seçerek notayı dinle. Hepsini çal, seçili telleri birlikte çalar.",
+    audioMutedHint: "Ses kapalı. Dinlemek için Sesi aç düğmesine bas.", audioZeroHint: "Ses düzeyi 0. Dinlemek için ses düzeyini artır.",
+    audioPreparing: "Ses hazırlanıyor…", audioPlaying: count => `${count} tel çalınıyor.`,
+    audioErrors: { unsupported: "Bu tarayıcı ses çalmayı desteklemiyor. Güncel bir tarayıcıyla deneyebilirsin.", blocked: "Ses başlatılamadı. Hepsini çal düğmesine tekrar bas; tarayıcının bu sekme için ses iznini kontrol et." },
     savedLibrary: "Kaydedilenler", libraryEyebrow: "MÜZİK DEFTERİN", libraryTitle: "Kaydedilen akorlar ve progresyonlar", closeLibrary: "Kapat",
     libraryLocal: "Kayıtlar bu cihaz ve tarayıcıda saklanır. Tarayıcı verilerini temizlemek kayıtları siler; cihazlar arasında eşitlenmez.",
     libraryAll: "Tümü", libraryChords: "Akorlar", libraryProgressions: "Progresyonlar", libraryFilters: "Kayıt türü",
@@ -204,7 +210,13 @@ const translations = {
     cleared: "Tüm teller susturuldu.", opened: "Tüm teller açık.", exampleLoaded: "Örnek şekil yüklendi.", updated: "Görünüm güncellendi."
   },
   en: {
-    pageTitle: "BFGchord | Chord, Scale & Progression Analysis", skip: "Skip to fretboard", version: "Saved library",
+    pageTitle: "BFGchord | Chord, Scale & Progression Analysis", skip: "Skip to fretboard", version: "Listen to chords",
+    audioControls: "Guitar audio", playAll: "Play all", audioStop: "Stop", audioMute: "Mute", audioUnmute: "Unmute", audioVolume: "Volume",
+    audioVolumeValue: value => `${value}%`, audioVolumeSummary: value => `Volume · ${value}%`,
+    audioData: "Guitar tone · extra audio download: 0 MB", audioHint: "Pick a fret to hear its note while sound is on. Play all sounds the selected strings together.",
+    audioMutedHint: "Sound is muted. Press Unmute to listen.", audioZeroHint: "Volume is 0. Increase the volume to listen.",
+    audioPreparing: "Preparing audio…", audioPlaying: count => `Playing ${count} ${count === 1 ? "string" : "strings"}.`,
+    audioErrors: { unsupported: "Audio playback is unavailable in this browser. Try a current browser.", blocked: "Could not start audio. Press Play all again and check this tab’s browser sound permission." },
     savedLibrary: "Saved library", libraryEyebrow: "YOUR MUSIC NOTEBOOK", libraryTitle: "Saved chords and progressions", closeLibrary: "Close",
     libraryLocal: "Saved in this browser on this device. Clearing browser data removes your library; it does not sync between devices.",
     libraryAll: "All", libraryChords: "Chords", libraryProgressions: "Progressions", libraryFilters: "Saved item type",
@@ -294,6 +306,7 @@ const state = {
   language: "tr",
   accidental: "sharp",
   showNotes: true,
+  audioMuted: false, audioVolume: .5, audioError: null,
   tuningId: "standard",
   analysisChoice: null,
   currentChord: null, loadedInterpretation: null,
@@ -312,10 +325,16 @@ try {
   if (saved?.accidental === "sharp" || saved?.accidental === "flat") state.accidental = saved.accidental;
   if (typeof saved?.showNotes === "boolean") state.showNotes = saved.showNotes;
   if (typeof saved?.showScale === "boolean") state.showScale = saved.showScale;
+  if (typeof saved?.audioMuted === "boolean") state.audioMuted = saved.audioMuted;
+  if (typeof saved?.audioVolume === "number" && Number.isFinite(saved.audioVolume) && saved.audioVolume >= 0 && saved.audioVolume <= 1) state.audioVolume = saved.audioVolume;
   if (Tunings.some(tuning => tuning.id === saved?.tuningId)) state.tuningId = saved.tuningId;
 } catch { /* Missing, blocked, or malformed storage: use the defaults. */ }
 
 const elements = {
+  audioControls: document.querySelector("#audio-controls"), audioPlay: document.querySelector("#audio-play"), audioStop: document.querySelector("#audio-stop"),
+  audioMute: document.querySelector("#audio-mute"), audioMuteLabel: document.querySelector("#audio-mute-label"), audioVolume: document.querySelector("#audio-volume"),
+  audioVolumeOutput: document.querySelector("#audio-volume-output"), audioVolumeSummary: document.querySelector("#audio-volume-summary"),
+  audioDisclosure: document.querySelector("#audio-volume-disclosure"), audioHint: document.querySelector("#audio-hint"), audioStatus: document.querySelector("#audio-status"),
   libraryToggle: document.querySelector("#library-toggle"), libraryPanel: document.querySelector("#saved-library"), libraryCount: document.querySelector("#library-count"),
   libraryFilters: document.querySelector("#library-filters"), libraryList: document.querySelector("#library-list"), libraryEmpty: document.querySelector("#library-empty"),
   libraryCapacity: document.querySelector("#library-capacity"), libraryNotice: document.querySelector("#library-notice"), libraryUndo: document.querySelector("#library-undo"),
@@ -363,6 +382,13 @@ const elements = {
 const libraryStorage = { getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) };
 const library = { data: SavedLibrary.read(libraryStorage), open: false, filter: "all", message: null, deleted: null, pending: null };
 
+const audioSupported = typeof (window.AudioContext ?? window.webkitAudioContext) === "function";
+let audioState = { playing: false, preparing: false, voices: 0 };
+const audioPlayer = GuitarAudio.createPlayer({ volume: state.audioVolume, muted: state.audioMuted, onState(status) {
+  audioState = status;
+  updateAudioControls();
+} });
+
 const exampleShapes = Object.freeze({
   em: [0, 0, 0, 2, 2, 0], c: [0, 1, 0, 2, 3, null], am7: [0, 1, 0, 2, 0, null],
   cmaj7: [0, 0, 0, 2, 3, null], cOverE: [0, 1, 0, 2, 3, 0],
@@ -377,7 +403,7 @@ function t(key, ...args) {
 
 function savePreferences() {
   try {
-    localStorage.setItem("bfgchord.preferences", JSON.stringify({ language: state.language, accidental: state.accidental, showNotes: state.showNotes, showScale: state.showScale, tuningId: state.tuningId }));
+    localStorage.setItem("bfgchord.preferences", JSON.stringify({ language: state.language, accidental: state.accidental, showNotes: state.showNotes, showScale: state.showScale, tuningId: state.tuningId, audioMuted: state.audioMuted, audioVolume: state.audioVolume }));
   } catch { /* A storage restriction does not affect the workspace. */ }
 }
 
@@ -490,6 +516,31 @@ function updateSummary() {
   updateScalePanel(summary, scaleSearch);
   updateAnalysis(summary, scaleSearch);
   updateBoard();
+  updateAudioControls();
+}
+
+function updateAudioControls() {
+  const percentage = Math.round(state.audioVolume * 100);
+  elements.audioControls.setAttribute("aria-label", t("audioControls"));
+  elements.audioPlay.disabled = !audioSupported || !state.selection.some(fret => fret !== null) || state.audioMuted || state.audioVolume === 0 || audioState.preparing;
+  elements.audioStop.disabled = !audioState.playing && !audioState.preparing;
+  elements.audioMute.disabled = !audioSupported;
+  elements.audioVolume.disabled = !audioSupported;
+  elements.audioMute.setAttribute("aria-pressed", String(state.audioMuted));
+  elements.audioMuteLabel.textContent = t(state.audioMuted ? "audioUnmute" : "audioMute");
+  elements.audioVolume.value = percentage;
+  elements.audioVolume.setAttribute("aria-valuetext", t("audioVolumeValue", percentage));
+  elements.audioVolumeOutput.textContent = t("audioVolumeValue", percentage);
+  elements.audioVolumeSummary.textContent = t("audioVolumeSummary", percentage);
+  elements.audioHint.textContent = t(state.audioMuted ? "audioMutedHint" : state.audioVolume === 0 ? "audioZeroHint" : "audioHint");
+  elements.audioStatus.textContent = !audioSupported ? t("audioErrors").unsupported : state.audioError ? t("audioErrors")[state.audioError] : audioState.preparing ? t("audioPreparing") : audioState.playing ? t("audioPlaying", audioState.voices) : "";
+}
+
+async function playNotes(notes, replaceAll = false) {
+  state.audioError = null;
+  try { await audioPlayer.play(notes, { replaceAll }); }
+  catch (error) { state.audioError = error.code === "unsupported" ? "unsupported" : "blocked"; }
+  updateAudioControls();
 }
 
 function updateAnalysis(summary, scaleSearch = ScaleAnalyzer.search(summary.notes, {preferredRoot:summary.bass?.pitchClass ?? null})) {
@@ -1045,6 +1096,8 @@ function updateTuningControls() {
 
 function changeTuning(id) {
   getTuning(id);
+  audioPlayer.stop();
+  state.audioError = null;
   state.tuningId = id;
   state.analysisChoice = null;
   state.loadedInterpretation = null;
@@ -1071,6 +1124,7 @@ function updateLanguage() {
   updateTuningControls();
   updateScaleControls();
   renderSavedLibrary();
+  updateAudioControls();
 }
 
 function render() {
@@ -1087,6 +1141,8 @@ function announce(message) {
 }
 
 function setSelection(selection, message, interpretation = null) {
+  audioPlayer.stop();
+  state.audioError = null;
   state.selection = [...selection];
   state.loadedInterpretation = interpretation;
   state.analysisChoice = interpretation?.id ?? null;
@@ -1111,6 +1167,8 @@ elements.board.addEventListener("click", event => {
   updateBoard();
   updateSummary();
   announce(t("changed", Guitar.strings[stringIndex].number, getNote(stringIndex, nextFret, state.accidental, state.tuningId)?.label));
+  if (nextFret === null) audioPlayer.stopString(stringIndex + 1);
+  else playNotes([getNote(stringIndex, nextFret, state.accidental, state.tuningId)]);
 });
 
 elements.board.addEventListener("keydown", event => {
@@ -1246,6 +1304,32 @@ elements.showNotes.addEventListener("change", () => {
   savePreferences(); updateBoard();
 });
 elements.tuningSelect.addEventListener("change", () => changeTuning(elements.tuningSelect.value));
+
+elements.audioPlay.addEventListener("click", () => playNotes(getSelectedNotes(state.selection, state.accidental, state.tuningId), true));
+elements.audioStop.addEventListener("click", () => {
+  state.audioError = null;
+  audioPlayer.stop();
+});
+elements.audioMute.addEventListener("click", () => {
+  state.audioMuted = !state.audioMuted;
+  state.audioError = null;
+  audioPlayer.setMuted(state.audioMuted);
+  savePreferences();
+});
+elements.audioVolume.addEventListener("input", () => {
+  state.audioVolume = Number(elements.audioVolume.value) / 100;
+  state.audioError = null;
+  audioPlayer.setVolume(state.audioVolume);
+});
+elements.audioVolume.addEventListener("change", savePreferences);
+elements.audioDisclosure.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    elements.audioDisclosure.open = false;
+    elements.audioVolumeSummary.focus();
+  }
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden) audioPlayer.stop(); });
+window.addEventListener("pagehide", () => audioPlayer.dispose());
 
 elements.libraryToggle.addEventListener("click", () => setLibraryOpen(!library.open, true));
 document.querySelector("#library-close").addEventListener("click", () => setLibraryOpen(false, true));

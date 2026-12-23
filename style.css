@@ -83,6 +83,25 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 .board-scale-suggestion { display: flex; flex: 1 1 300px; align-items: center; gap: 12px; min-width: 0; }
 .board-scale-status { flex: 0 1 auto; min-width: 0; font-size: .8125rem; color: var(--muted); overflow-wrap: anywhere; }
 .board-scale-suggestion .board-quick-select { flex: 0 0 auto; color: var(--accent); border-color: #c5ef8a55; white-space: nowrap; }
+.audio-controls { flex: 1 1 100%; min-width: 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.audio-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.audio-actions .button { min-height: 42px; }
+.audio-controls button[aria-pressed="true"] { color: var(--accent); border-color: #c5ef8a66; }
+.audio-information { display: flex; flex-wrap: wrap; gap: 5px 18px; align-items: baseline; margin-top: 11px; }
+.audio-hint { color: var(--muted); font-size: .875rem; flex: 1 1 380px; }
+.audio-data { color: var(--accent); font-size: .8125rem; }
+.audio-status { color: var(--accent); font-size: .875rem; margin-top: 7px; }
+.audio-status:empty { display: none; }
+.audio-volume { min-width: 0; flex: 0 1 260px; }
+.audio-volume summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 42px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--text); font-size: .875rem; cursor: pointer; list-style: none; }
+.audio-volume summary::-webkit-details-marker { display: none; }
+.audio-volume summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); margin: -4px 2px 0 0; }
+.audio-volume[open] summary::after { transform: rotate(225deg); margin-top: 4px; }
+.audio-volume-panel { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); }
+.audio-volume-panel label { grid-column: 1 / -1; color: var(--muted); font-size: .875rem; }
+.audio-volume-panel input { width: 100%; min-width: 0; height: 32px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.audio-volume-panel output { align-self: center; color: var(--accent); font-size: .875rem; min-width: 3ch; }
+@media (max-width: 760px) { .audio-volume { flex: 1 1 100%; } .audio-actions { gap: 8px 5px; } }
 .fretboard-scroll { overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-left: var(--rail); scrollbar-color: #546a53 #121b16; scrollbar-width: thin; padding: 0 0 8px; margin: 17px 20px 0; }
 .fretboard { min-width: calc(var(--rail) + 24 * 3rem); padding-bottom: 1px; }
 .fret-header, .string-row { display: grid; grid-template-columns: var(--rail) repeat(24, minmax(3rem, 1fr)); }

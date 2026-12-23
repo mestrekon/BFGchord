@@ -128,6 +128,24 @@ test('valid saved display preferences load without persisting musical selections
   }
 });
 
+test('audio preferences restore bounded values without starting playback or restoring notes', () => {
+  for (const [prefs, muted, volume] of [
+    [{audioMuted:true, audioVolume:.25},true,.25],
+    [{audioMuted:false, audioVolume:0},false,0],
+    [{audioMuted:'yes', audioVolume:2},false,.5],
+    [{audioVolume:-1},false,.5],
+    [{audioVolume:'0.5'},false,.5]
+  ]) {
+    const context = vm.createContext({localStorage:{getItem(){return JSON.stringify(prefs);}}});
+    vm.runInContext(source.split('const elements =')[0],context);
+    const result = plain(vm.runInContext('state',context));
+    assert.equal(result.audioMuted,muted);
+    assert.equal(result.audioVolume,volume);
+    assert.equal(result.audioError,null);
+    assert.deepEqual(result.selection,[null,null,null,null,null,null]);
+  }
+});
+
 test('all eight tunings have independent open-note fixtures and 1,200 correct positions', () => {
   const fixtures = {
     standard: ['E4','B3','G3','D3','A2','E2'],

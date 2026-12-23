@@ -31,12 +31,13 @@
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c5ef8a'/%3E%3Cpath d='M20 12v40m12-40v40m12-40v40M12 24h40M12 40h40' stroke='%23101714' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23101714'/%3E%3C/svg%3E">
   <!-- Bump all asset versions together when publishing to avoid mixed cached releases. -->
-  <link rel="stylesheet" href="./style.css?v=0.5.2">
-  <script src="./chords.js?v=0.5.2" defer></script>
-  <script src="./scales.js?v=0.5.2" defer></script>
-  <script src="./progressions.js?v=0.5.2" defer></script>
-  <script src="./library.js?v=0.5.2" defer></script>
-  <script src="./script.js?v=0.5.2" defer></script>
+  <link rel="stylesheet" href="./style.css?v=0.6.0">
+  <script src="./chords.js?v=0.6.0" defer></script>
+  <script src="./scales.js?v=0.6.0" defer></script>
+  <script src="./progressions.js?v=0.6.0" defer></script>
+  <script src="./library.js?v=0.6.0" defer></script>
+  <script src="./audio.js?v=0.6.0" defer></script>
+  <script src="./script.js?v=0.6.0" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace" data-i18n="skip">Klavyeye geç</a>
@@ -46,7 +47,7 @@
       <span>BFG<span class="brand-light">chord</span><span class="brand-period">.</span></span>
     </a>
     <nav class="library-nav" aria-label="Kayıtlar / Library"><button type="button" class="button button-secondary" id="library-toggle" aria-controls="saved-library" aria-expanded="false"><span data-i18n="savedLibrary">Kaydedilenler</span><span class="library-count" id="library-count">0</span></button></nav>
-    <div class="header-meta"><span class="version">v0.5.2 <span data-i18n="version">Kayıt kitaplığı</span></span>
+    <div class="header-meta"><span class="version">v0.6.0 <span data-i18n="version">Akorları dinle</span></span>
       <div class="segmented language-switch" role="group" aria-label="Dil / Language">
         <button type="button" data-language="tr" aria-pressed="true" lang="tr">TR</button>
         <button type="button" data-language="en" aria-pressed="false" lang="en">EN</button>
@@ -96,6 +97,16 @@
         </div>
         <label class="checkbox-label"><input id="show-scale-board" type="checkbox"><span data-i18n="modeRings">Mod halkaları</span></label>
         <div class="board-scale-suggestion"><p class="board-scale-status" id="board-scale-status"></p><button type="button" class="button button-secondary board-quick-select" id="select-suggested-scale" aria-describedby="board-scale-status" hidden>Bu modu seç</button></div>
+        <div class="audio-controls" role="group" aria-label="Gitar sesi" id="audio-controls">
+          <div class="audio-actions">
+            <button type="button" class="button button-primary" id="audio-play" disabled aria-describedby="audio-hint"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m7 4 9 6-9 6V4Z" fill="currentColor"/></svg><span data-i18n="playAll">Hepsini çal</span></button>
+            <button type="button" class="button button-quiet" id="audio-stop" disabled data-i18n="audioStop">Durdur</button>
+            <button type="button" class="button button-secondary" id="audio-mute" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 7h4l4-4v14l-4-4H3V7Zm11-1c3 2 3 6 0 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="audio-mute-label">Sesi kapat</span></button>
+            <details class="audio-volume" id="audio-volume-disclosure"><summary id="audio-volume-summary">Ses düzeyi · %50</summary><div class="audio-volume-panel"><label for="audio-volume" data-i18n="audioVolume">Ses düzeyi</label><input type="range" id="audio-volume" min="0" max="100" step="1" value="50"><output id="audio-volume-output" for="audio-volume">%50</output></div></details>
+          </div>
+          <div class="audio-information"><p class="audio-hint" id="audio-hint">Ses açıkken perde seçerek notayı dinle. Hepsini çal, seçili telleri birlikte çalar.</p><span class="audio-data" data-i18n="audioData">Gitar tınısı · ek ses indirmesi: 0 MB</span></div>
+          <p class="audio-status" id="audio-status" role="status" aria-live="polite"></p>
+        </div>
       </div>
       <div class="fretboard-scroll" id="fretboard-scroll" tabindex="0" role="region" aria-label="Gitar klavyesi, yatay kaydırılabilir" aria-describedby="board-instruction keyboard-help">
         <div class="fretboard" id="fretboard"></div>
