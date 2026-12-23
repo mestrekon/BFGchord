@@ -6,10 +6,12 @@
 
 BFGchord is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; this release connects explainable chord recognition, scale and mode exploration, and ordered chord progressions.
 
-**Current release: v0.6.0 — Listen to notes and chords.** Hear any fret in the selected tuning, or use **Play all** to strum the selected strings. Mute, Stop, and a collapsible volume slider live above the fretboard. A small local plucked-string synthesizer generates every pitch; no audio sample pack is downloaded. The saved chord/progression library remains available in the header.
+**Current release: v0.6.1 — Play chord sequences.** Use **Play sequence** in the progression panel to hear chords in order, with four beats per chord and an adjustable 40–200 BPM tempo. The current card is highlighted. Each step uses its own saved tuning and fingering; playback preserves the working fretboard. Existing note/chord playback, saved library, and sample-free guitar sound remain available.
 
 ## Features
 
+- Ordered progression playback with tempo, current-card highlighting, shared mute/volume, and independent sequence Stop.
+- Saved mixed-tuning sequences play their actual fretted pitches without replacing the working fretboard.
 - Note playback for all 24 frets and open strings across all eight tunings, using the actual selected MIDI pitches.
 - **Play all** strums selected strings low to high, including doublings and sparse shapes; analysis never adds unplayed chord tones to playback.
 - Mute, Stop, collapsible keyboard-accessible volume controls, and persisted sound preferences.
@@ -105,7 +107,18 @@ The sharp/flat control changes the displayed enharmonic names, not the tuning's 
 4. Select **Load on fretboard** to restore a card's exact tuning, fingering, and interpretation. Its tuning is shown on the card. Editing that fingering or changing the current tuning does not alter the saved card; add a new card to keep the edit.
 5. Compare **Possible keys**, select an alternative, or inspect any major/minor key from the selector. **Automatic** returns to the strongest current candidate.
 
-Key choices apply to the progression only; they do not change fretboard modes, note selections, or the individual chord recognizer. One chord displays degrees but is not enough to establish a key. Save a sequence to keep it across visits; unsaved edits reset on reload. Load a step onto the board and use **Play all** to hear it. Full-sequence playback, export, durations, and modulation analysis are future additions.
+Key choices apply to the progression only; they do not change fretboard modes, note selections, or the individual chord recognizer. One chord displays degrees but is not enough to establish a key. Save a sequence to keep it across visits; unsaved edits reset on reload. Use **Play sequence** to hear the ordered progression, or load a step onto the board and use **Play all** to hear it alone. Export, per-chord durations, and modulation analysis are future additions.
+
+### Play a progression
+
+1. Add chords or an example progression. To play a saved progression, open **Saved library** and append it to the working sequence first.
+2. Set **Tempo (BPM)** from 40 to 200, then press **Play sequence**. Every chord occupies four beats; at 120 BPM each chord lasts two seconds. Tempo is a shared browser preference, not a per-library-item setting.
+3. The status names the current chord and its position, and the corresponding card has a green outline and `aria-current="step"`. Every step uses its own tuning and six-string fingering, including doublings and muted strings. Playback does not change the fretboard selection or its tuning.
+4. Use **Stop sequence**, the upper **Stop**, or **Mute** to end playback. Volume is shared with the guitar controls. Setting volume to zero also stops the sequence. Starting again always begins with the first chord; there is no automatic repeat.
+
+Changing tempo, editing/clearing/reordering the sequence, loading another shape, retuning, playing a fretboard note, or leaving/hiding the page cancels the sequence and its future chords. Muting then unmuting never restarts it. Choosing another analysis key or interface language leaves playback running. Named library entries retain their previous data format; no migration or extra audio download is required.
+
+`sequencer.js` snapshots the note data, invokes the existing instrument, and coordinates four-beat slots against absolute monotonic deadlines rather than accumulating the previous chord's preparation time. Tokens invalidate stale activation promises and timer callbacks on stop/restart. A timer delayed by a full chord slot stops with an interruption message rather than rapidly replaying missed chords. This browser-timer coordinator is not a sample-accurate DAW sequencer; rendering and browser scheduling can introduce small timing variations.
 
 ### Listen to notes and chords
 
@@ -150,6 +163,7 @@ BFGchord/
 ├── progressions.js # Pure key ranking, Roman degrees, ordered harmonic evidence
 ├── library.js     # Versioned local storage, validation, library mutations
 ├── audio.js       # Pure plucked-string renderer and lazy Web Audio player
+├── sequencer.js   # Ordered playback, absolute deadlines, cancellation, tempo
 ├── script.js      # Music domain, translations, state, rendering, events
 ├── README.md
 ├── .gitignore
@@ -161,7 +175,8 @@ BFGchord/
     ├── progressions.test.cjs # Key ranking, minor variants, coverage, transpositions
     ├── interpretations.test.cjs # Distinct short names and all guitar-sized pitch sets
     ├── library.test.cjs # Persistence, exact recall, bounds, and storage failures
-    └── audio.test.cjs # Pitch/rendering, lazy resources, voices, cancellation, cache
+    ├── audio.test.cjs # Pitch/rendering, lazy resources, voices, cancellation, cache
+    └── sequencer.test.cjs # Order, timing, cancellation, failures, mixed tunings
 ```
 
 `chords.js`, `scales.js`, and `progressions.js` separate the music engines from the interface and export the same implementations to Node tests. `scales.js` is independent of the chord engine; compatible collections are passed as data into contextual chord analysis. `progressions.js` accepts plain root, declared chord-tone, and sounded pitch-class data; it does not read the DOM or reinterpret the selected chord. Browser files use classic scripts so no bundler or server is required. `script.js` retains sections for the smaller fretboard domain and UI.
@@ -291,11 +306,13 @@ With Node.js installed, run the automated regression suite from the project fold
 node --test tests/*.test.cjs
 ```
 
-The 84 tests retain the original 150-position and 40-template regressions, and cover scale families, parent relationships, all 336 rooted collections, known-chord precedence, contextual naming, the exact screenshot fingering, and bilingual name search with exact and enharmonic tonics. Tuning tests cover 1,200 playable positions across eight profiles, independent open-note fixtures, Drop D isolation, open-tuning recognition, pitch-preserving example adaptation, invalid inputs, and saved tuning preferences. Progression tests cover all 12 transpositions of ii–V–I, natural/harmonic minor, relative-key alternatives, ordering, slash basses, chromatic roots, and every chord template in all 24 key comparisons. Exhaustive sweeps over all 4,096 pitch-class sets check strict-candidate coverage, complete scale containment/outside reporting, and that every derived candidate explains all selected pitches without silently inventing tones. This verifies consistency of the supported model, not universal correctness of every musical interpretation.
+The 95 tests retain the original 150-position and 40-template regressions, and cover scale families, parent relationships, all 336 rooted collections, known-chord precedence, contextual naming, the exact screenshot fingering, and bilingual name search with exact and enharmonic tonics. Tuning tests cover 1,200 playable positions across eight profiles, independent open-note fixtures, Drop D isolation, open-tuning recognition, pitch-preserving example adaptation, invalid inputs, and saved tuning preferences. Progression tests cover all 12 transpositions of ii–V–I, natural/harmonic minor, relative-key alternatives, ordering, slash basses, chromatic roots, and every chord template in all 24 key comparisons. Exhaustive sweeps over all 4,096 pitch-class sets check strict-candidate coverage, complete scale containment/outside reporting, and that every derived candidate explains all selected pitches without silently inventing tones. This verifies consistency of the supported model, not universal correctness of every musical interpretation.
 
 Library tests cover named chord/mixed-tuning progression round trips, exact alternative and composed interpretation recall across all eight tunings and both spellings, duplicate names, rename/delete/undo, stale-tab mutations, malformed/future schema preservation, blocked reads, failed writes, input bounds, and the 100-item / 16-step limits.
 
 Audio tests render every used pitch (MIDI 38–88) and check finite bounded samples, decay, and fundamental-frequency energy. They also cover 44.1/48 kHz output, lazy context creation, low-to-high timing, six-voice limits, string replacement, Stop/Mute/zero-volume cancellation during delayed resume, stale failures, cache eviction, disposal, blocked/unsupported output, invalid inputs, and persisted sound preferences. Graph lifecycle tests use a small Web Audio fake; they do not establish physical speaker output or subjective tone quality.
+
+Sequencer tests use a controllable monotonic clock and instrument to verify ordering, four-beat durations, bounded input, repeated chords, snapshot isolation, absolute deadlines, cancellation during activation and between chords, stale callbacks/failures, completion, and interrupted timers. Production-domain checks cover mixed-tuning pitch mapping across all eight profiles and valid/invalid saved tempo preferences.
 
 The interpretation suite additionally checks all 2,431 sets with three to six distinct pitch classes. Every tested set receives at least one explicit name with exact sounded-pitch coverage, unique interval-role signatures, and no duplicate compact names. The audit establishes coverage for the supported naming model; it does not prove that every generated name is the most useful musical interpretation. Short-name ordering, retained primary readings, sparse states, and repeated-bass constraints are tested separately.
 
@@ -333,6 +350,8 @@ Library browser checks cover save dialogs, persistence after reload, mixed-tunin
 
 Audio browser checks cover visible playing/completion states, single/open-string and keyboard fret-24 playback, all-selected-string playback, Stop, Mute, zero volume, retuning during playback, persisted non-default volume and mute settings, Escape dismissal, TR/EN, and 1440/390/320-pixel layouts. The session's system-audio capture tool was unavailable, so physical output and listening quality were not automatically verified. Other browser engines and mobile hardware remain manual checks.
 
+Sequence browser checks cover C–G–Am–F in order, loading/playing a saved six-step mixed-tuning progression, current-card markers, natural completion, replay after reordering, shared mute and zero volume, both Stop controls (including silent gaps), fretboard interruption, clearing during playback, tempo changes/validation/persistence, preserved fretboard selection, TR/EN, and 1440/390/320-pixel layouts. System-audio listening remains outside the automated checks.
+
 ## Publish with GitHub Pages
 
 1. Create a public GitHub repository named `BFGchord`. If pushing this existing local repository, leave GitHub's initial README, license, and `.gitignore` options empty.
@@ -344,7 +363,7 @@ All asset paths are relative, so the repository subpath works without configurat
 
 For the existing repository, push the new commits to `https://github.com/mestrekon/BFGchord.git`. A configured Pages source can then publish the updated static files. The local development workflow does not push changes automatically.
 
-When changing CSS or JavaScript, bump the shared `?v=` value on all seven asset URLs in `index.html` in the same commit. This prevents a cached script or stylesheet from being combined with a newer page. Keep the visible release label and this README's current release in sync.
+When changing CSS or JavaScript, bump the shared `?v=` value on all eight asset URLs in `index.html` in the same commit. This prevents a cached script or stylesheet from being combined with a newer page. Keep the visible release label and this README's current release in sync.
 
 ### Search visibility
 
@@ -363,7 +382,7 @@ The site map lives under this project URL. No project-level `robots.txt` is prov
 | v0.3 | Scale/mode finder and contextual chord interpretations | Implemented |
 | v0.4 | Editable chord sequences, possible keys, Roman degrees | First version implemented |
 | v0.5 | Eight alternate/standard tuning profiles and tuning-aware snapshots | Implemented |
-| v0.6 | Synthesized note/chord playback, mute, volume | Implemented |
+| v0.6 | Synthesized note/chord and sequence playback, tempo, mute, volume | Implemented |
 | v0.7 | Microphone / connected guitar input | Research |
 | v0.8 | Audio-to-MIDI conversion | Research |
 | v1.0 | Integrated music analysis platform | Long-term goal |

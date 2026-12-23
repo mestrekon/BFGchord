@@ -119,10 +119,20 @@ function restoreChordSnapshot(snapshot) {
     pitchClasses: getSelectionSummary(snapshot.selection, snapshot.accidental, snapshot.tuningId).pitchClasses };
 }
 
+function getProgressionPlaybackSteps(entries, accidental = "sharp") {
+  return entries.map(entry => ({ id: entry.id, notes: getSelectedNotes(entry.selection, accidental, entry.tuningId) }));
+}
+
 // TRANSLATIONS — visible text, dynamic summaries, and accessible names live here.
 const translations = {
   tr: {
-    pageTitle: "BFGchord | Akor, Gam ve Progresyon Analizi", skip: "Klavyeye geç", version: "Akorları dinle",
+    pageTitle: "BFGchord | Akor, Gam ve Progresyon Analizi", skip: "Klavyeye geç", version: "Dizileri dinle",
+    progressionPlayback: "Dizi çalma", playProgression: "Diziyi çal", stopProgression: "Diziyi durdur", progressionTempo: "Tempo (BPM)",
+    progressionPlaybackHint: "Her akor 4 vuruş. Ses düzeyi, yukarıdaki gitar sesi ayarıyla ortaktır.",
+    progressionPlaybackReady: "Akorları sırayla dinlemek için Diziyi çal düğmesine bas.", progressionPlaybackEmpty: "Çalmak için diziye en az bir akor ekle.",
+    progressionPlaybackPreparing: "Dizi hazırlanıyor…", progressionPlaybackStopped: "Dizi durduruldu. Yeniden çalınca ilk akordan başlar.", progressionPlaybackComplete: "Dizi tamamlandı.",
+    progressionPlaybackCurrent: (index, total, name) => `Çalınıyor: ${index} / ${total} · ${name}`, progressionPlayingCard: "Çalınıyor",
+    progressionPlaybackTiming: "Dizi çalma kesintiye uğradı. Yeniden başlatabilirsin.", progressionTempoInvalid: "Tempo 40–200 arasında bir tam sayı olmalı.",
     audioControls: "Gitar sesi", playAll: "Hepsini çal", audioStop: "Durdur", audioMute: "Sesi kapat", audioUnmute: "Sesi aç", audioVolume: "Ses düzeyi",
     audioVolumeValue: value => `%${value}`, audioVolumeSummary: value => `Ses düzeyi · %${value}`,
     audioData: "Gitar tınısı · ek ses indirmesi: 0 MB", audioHint: "Ses açıkken perde seçerek notayı dinle. Hepsini çal, seçili telleri birlikte çalar.",
@@ -210,7 +220,13 @@ const translations = {
     cleared: "Tüm teller susturuldu.", opened: "Tüm teller açık.", exampleLoaded: "Örnek şekil yüklendi.", updated: "Görünüm güncellendi."
   },
   en: {
-    pageTitle: "BFGchord | Chord, Scale & Progression Analysis", skip: "Skip to fretboard", version: "Listen to chords",
+    pageTitle: "BFGchord | Chord, Scale & Progression Analysis", skip: "Skip to fretboard", version: "Listen to sequences",
+    progressionPlayback: "Sequence playback", playProgression: "Play sequence", stopProgression: "Stop sequence", progressionTempo: "Tempo (BPM)",
+    progressionPlaybackHint: "Each chord lasts 4 beats. Volume is shared with the guitar audio controls above.",
+    progressionPlaybackReady: "Press Play sequence to hear the chords in order.", progressionPlaybackEmpty: "Add at least one chord to play a sequence.",
+    progressionPlaybackPreparing: "Preparing sequence…", progressionPlaybackStopped: "Sequence stopped. Playing again starts from the first chord.", progressionPlaybackComplete: "Sequence complete.",
+    progressionPlaybackCurrent: (index, total, name) => `Playing: ${index} / ${total} · ${name}`, progressionPlayingCard: "Playing",
+    progressionPlaybackTiming: "Sequence playback was interrupted. You can start it again.", progressionTempoInvalid: "Tempo must be a whole number from 40 to 200.",
     audioControls: "Guitar audio", playAll: "Play all", audioStop: "Stop", audioMute: "Mute", audioUnmute: "Unmute", audioVolume: "Volume",
     audioVolumeValue: value => `${value}%`, audioVolumeSummary: value => `Volume · ${value}%`,
     audioData: "Guitar tone · extra audio download: 0 MB", audioHint: "Pick a fret to hear its note while sound is on. Play all sounds the selected strings together.",
@@ -312,6 +328,7 @@ const state = {
   currentChord: null, loadedInterpretation: null,
   chordViewLimit: 6,
   progression: [], progressionNextId: 1, progressionKey: null,
+  progressionTempo: 90,
   scaleRoot: "all", scaleFamily: "all", scaleChoice: null, pinnedScale: null, activeScale: null, showScale: false, showAllScales: false,
   scaleMenuOpen: false, scaleQuery: "", scaleMenuIds: [], scaleMenuCursor: 0,
   focus: { stringIndex: 0, fret: 0 }
@@ -327,10 +344,14 @@ try {
   if (typeof saved?.showScale === "boolean") state.showScale = saved.showScale;
   if (typeof saved?.audioMuted === "boolean") state.audioMuted = saved.audioMuted;
   if (typeof saved?.audioVolume === "number" && Number.isFinite(saved.audioVolume) && saved.audioVolume >= 0 && saved.audioVolume <= 1) state.audioVolume = saved.audioVolume;
+  if (Number.isInteger(saved?.progressionTempo) && saved.progressionTempo >= 40 && saved.progressionTempo <= 200) state.progressionTempo = saved.progressionTempo;
   if (Tunings.some(tuning => tuning.id === saved?.tuningId)) state.tuningId = saved.tuningId;
 } catch { /* Missing, blocked, or malformed storage: use the defaults. */ }
 
 const elements = {
+  progressionPlayback: document.querySelector("#progression-playback"), progressionPlay: document.querySelector("#progression-play"), progressionStop: document.querySelector("#progression-stop"),
+  progressionMute: document.querySelector("#progression-mute"), progressionMuteLabel: document.querySelector("#progression-mute-label"), progressionTempo: document.querySelector("#progression-tempo"),
+  progressionPlaybackStatus: document.querySelector("#progression-playback-status"),
   audioControls: document.querySelector("#audio-controls"), audioPlay: document.querySelector("#audio-play"), audioStop: document.querySelector("#audio-stop"),
   audioMute: document.querySelector("#audio-mute"), audioMuteLabel: document.querySelector("#audio-mute-label"), audioVolume: document.querySelector("#audio-volume"),
   audioVolumeOutput: document.querySelector("#audio-volume-output"), audioVolumeSummary: document.querySelector("#audio-volume-summary"),
@@ -388,6 +409,7 @@ const audioPlayer = GuitarAudio.createPlayer({ volume: state.audioVolume, muted:
   audioState = status;
   updateAudioControls();
 } });
+const sequencePlayer = ProgressionPlayback.createSequencer({ player: audioPlayer, onState() { updateAudioControls(); } });
 
 const exampleShapes = Object.freeze({
   em: [0, 0, 0, 2, 2, 0], c: [0, 1, 0, 2, 3, null], am7: [0, 1, 0, 2, 0, null],
@@ -403,7 +425,7 @@ function t(key, ...args) {
 
 function savePreferences() {
   try {
-    localStorage.setItem("bfgchord.preferences", JSON.stringify({ language: state.language, accidental: state.accidental, showNotes: state.showNotes, showScale: state.showScale, tuningId: state.tuningId, audioMuted: state.audioMuted, audioVolume: state.audioVolume }));
+    localStorage.setItem("bfgchord.preferences", JSON.stringify({ language: state.language, accidental: state.accidental, showNotes: state.showNotes, showScale: state.showScale, tuningId: state.tuningId, audioMuted: state.audioMuted, audioVolume: state.audioVolume, progressionTempo: state.progressionTempo }));
   } catch { /* A storage restriction does not affect the workspace. */ }
 }
 
@@ -523,7 +545,7 @@ function updateAudioControls() {
   const percentage = Math.round(state.audioVolume * 100);
   elements.audioControls.setAttribute("aria-label", t("audioControls"));
   elements.audioPlay.disabled = !audioSupported || !state.selection.some(fret => fret !== null) || state.audioMuted || state.audioVolume === 0 || audioState.preparing;
-  elements.audioStop.disabled = !audioState.playing && !audioState.preparing;
+  elements.audioStop.disabled = !audioState.playing && !audioState.preparing && !sequencePlayer.active();
   elements.audioMute.disabled = !audioSupported;
   elements.audioVolume.disabled = !audioSupported;
   elements.audioMute.setAttribute("aria-pressed", String(state.audioMuted));
@@ -534,9 +556,11 @@ function updateAudioControls() {
   elements.audioVolumeSummary.textContent = t("audioVolumeSummary", percentage);
   elements.audioHint.textContent = t(state.audioMuted ? "audioMutedHint" : state.audioVolume === 0 ? "audioZeroHint" : "audioHint");
   elements.audioStatus.textContent = !audioSupported ? t("audioErrors").unsupported : state.audioError ? t("audioErrors")[state.audioError] : audioState.preparing ? t("audioPreparing") : audioState.playing ? t("audioPlaying", audioState.voices) : "";
+  updateProgressionPlayback();
 }
 
 async function playNotes(notes, replaceAll = false) {
+  if (sequencePlayer.active()) sequencePlayer.stop();
   state.audioError = null;
   try { await audioPlayer.play(notes, { replaceAll }); }
   catch (error) { state.audioError = error.code === "unsupported" ? "unsupported" : "blocked"; }
@@ -762,6 +786,7 @@ function loadLibraryItem(item) {
     elements.board.querySelector("[tabindex='0']").focus({ preventScroll: true });
     elements.scroll.scrollIntoView({ block: "center" });
   } else {
+    sequencePlayer.stop({ reset: true });
     if (!state.progression.length) state.progressionKey = item.keyId;
     state.progression.push(...restored.map(entry => ({ ...entry, id: state.progressionNextId++ })));
     updateProgression();
@@ -780,6 +805,36 @@ function progressionEntry(selection, chord) {
 
 function keyName(key) {
   return `${ChordAnalyzer.getPitchName(key.root, state.accidental)} ${t("keyModes")[key.mode]}`;
+}
+
+function updateProgressionPlayback() {
+  const playback = sequencePlayer.status();
+  const active = sequencePlayer.active();
+  elements.progressionPlayback.setAttribute("aria-label", t("progressionPlayback"));
+  elements.progressionPlay.disabled = !audioSupported || !state.progression.length || state.audioMuted || state.audioVolume === 0 || active;
+  elements.progressionStop.disabled = !active;
+  elements.progressionMute.disabled = !audioSupported;
+  elements.progressionMute.setAttribute("aria-pressed", String(state.audioMuted));
+  elements.progressionMuteLabel.textContent = t(state.audioMuted ? "audioUnmute" : "audioMute");
+  if (document.activeElement !== elements.progressionTempo) elements.progressionTempo.value = state.progressionTempo;
+  const entry = state.progression.find(item => item.id === playback.stepId);
+  let message = t(state.progression.length ? "progressionPlaybackReady" : "progressionPlaybackEmpty");
+  if (!audioSupported) message = t("audioErrors").unsupported;
+  else if (state.audioMuted) message = t("audioMutedHint");
+  else if (state.audioVolume === 0) message = t("audioZeroHint");
+  else if (playback.state === "error") message = playback.error === "timing" ? t("progressionPlaybackTiming") : t("audioErrors")[playback.error] ?? t("audioErrors").blocked;
+  else if (playback.state === "preparing") message = t("progressionPlaybackPreparing");
+  else if (playback.state === "playing" && entry) message = t("progressionPlaybackCurrent", playback.index + 1, playback.total, ChordAnalyzer.formatName(entry.chord, state.accidental));
+  else if (playback.state === "complete") message = t("progressionPlaybackComplete");
+  else if (playback.state === "stopped") message = t("progressionPlaybackStopped");
+  elements.progressionPlaybackStatus.textContent = message;
+  elements.progressionList.querySelectorAll("[data-step]").forEach(card => {
+    const playing = playback.state === "playing" && Number(card.dataset.step) === playback.stepId;
+    card.classList.toggle("is-playing", playing);
+    if (playing) card.setAttribute("aria-current", "step");
+    else card.removeAttribute("aria-current");
+    card.querySelector(".progression-playing-label").hidden = !playing;
+  });
 }
 
 function updateProgression() {
@@ -831,10 +886,13 @@ function updateProgression() {
       button.disabled = action === "earlier" && index === 0 || action === "later" && index === entries.length - 1;
       actions.append(button);
     });
-    card.append(heading, makeElement("p", "progression-tuning", getTuning(entry.tuningId).names[state.language]), makeElement("p", "progression-fit", fit), actions);
+    const playingLabel = makeElement("span", "progression-playing-label", t("progressionPlayingCard"));
+    playingLabel.hidden = true;
+    card.append(heading, playingLabel, makeElement("p", "progression-tuning", getTuning(entry.tuningId).names[state.language]), makeElement("p", "progression-fit", fit), actions);
     cards.append(card);
   });
   elements.progressionList.replaceChildren(cards);
+  updateProgressionPlayback();
   elements.progressionKeys.replaceChildren();
   elements.progressionEvidence.replaceChildren();
   elements.progressionDegrees.textContent = "";
@@ -1096,6 +1154,7 @@ function updateTuningControls() {
 
 function changeTuning(id) {
   getTuning(id);
+  if (sequencePlayer.active()) sequencePlayer.stop();
   audioPlayer.stop();
   state.audioError = null;
   state.tuningId = id;
@@ -1141,6 +1200,7 @@ function announce(message) {
 }
 
 function setSelection(selection, message, interpretation = null) {
+  if (sequencePlayer.active()) sequencePlayer.stop();
   audioPlayer.stop();
   state.audioError = null;
   state.selection = [...selection];
@@ -1157,6 +1217,7 @@ elements.board.addEventListener("click", event => {
   const button = event.target.closest("button[data-string]");
   if (!button) return;
   const { stringIndex, fret } = readPosition(button);
+  if (sequencePlayer.active()) sequencePlayer.stop();
   const nextFret = fret !== null && state.selection[stringIndex] === fret ? null : fret;
   state.selection = withStringFret(state.selection, stringIndex, nextFret);
   state.loadedInterpretation = null;
@@ -1308,17 +1369,20 @@ elements.tuningSelect.addEventListener("change", () => changeTuning(elements.tun
 elements.audioPlay.addEventListener("click", () => playNotes(getSelectedNotes(state.selection, state.accidental, state.tuningId), true));
 elements.audioStop.addEventListener("click", () => {
   state.audioError = null;
+  if (sequencePlayer.active()) sequencePlayer.stop();
   audioPlayer.stop();
 });
-elements.audioMute.addEventListener("click", () => {
+[elements.audioMute, elements.progressionMute].forEach(button => button.addEventListener("click", () => {
   state.audioMuted = !state.audioMuted;
   state.audioError = null;
+  if (state.audioMuted && sequencePlayer.active()) sequencePlayer.stop();
   audioPlayer.setMuted(state.audioMuted);
   savePreferences();
-});
+}));
 elements.audioVolume.addEventListener("input", () => {
   state.audioVolume = Number(elements.audioVolume.value) / 100;
   state.audioError = null;
+  if (state.audioVolume === 0 && sequencePlayer.active()) sequencePlayer.stop();
   audioPlayer.setVolume(state.audioVolume);
 });
 elements.audioVolume.addEventListener("change", savePreferences);
@@ -1328,8 +1392,28 @@ elements.audioDisclosure.addEventListener("keydown", event => {
     elements.audioVolumeSummary.focus();
   }
 });
-document.addEventListener("visibilitychange", () => { if (document.hidden) audioPlayer.stop(); });
-window.addEventListener("pagehide", () => audioPlayer.dispose());
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { if (sequencePlayer.active()) sequencePlayer.stop(); audioPlayer.stop(); }
+});
+window.addEventListener("pagehide", () => { sequencePlayer.stop({ reset: true }); audioPlayer.dispose(); });
+
+elements.progressionPlay.addEventListener("click", () => {
+  state.audioError = null;
+  sequencePlayer.start(getProgressionPlaybackSteps(state.progression, state.accidental), state.progressionTempo);
+});
+elements.progressionStop.addEventListener("click", () => sequencePlayer.stop());
+elements.progressionTempo.addEventListener("change", () => {
+  const value = Number(elements.progressionTempo.value);
+  if (!Number.isInteger(value) || value < 40 || value > 200) {
+    elements.progressionTempo.value = state.progressionTempo;
+    elements.status.textContent = t("progressionTempoInvalid");
+    return;
+  }
+  sequencePlayer.stop({ reset: true });
+  state.progressionTempo = value;
+  savePreferences();
+  updateProgressionPlayback();
+});
 
 elements.libraryToggle.addEventListener("click", () => setLibraryOpen(!library.open, true));
 document.querySelector("#library-close").addEventListener("click", () => setLibraryOpen(false, true));
@@ -1409,11 +1493,13 @@ window.addEventListener("storage", event => {
 elements.progressionAdd.addEventListener("click", () => {
   if (!state.currentChord || state.progression.length >= progressionLimit) return;
   const entry = progressionEntry(state.selection, state.currentChord);
+  sequencePlayer.stop({ reset: true });
   state.progression.push(entry);
   updateProgression();
   elements.status.textContent = t("progressionAdded", ChordAnalyzer.formatName(entry.chord, state.accidental));
 });
 elements.progressionClear.addEventListener("click", () => {
+  sequencePlayer.stop({ reset: true });
   state.progression = [];
   state.progressionKey = null;
   updateProgression();
@@ -1429,6 +1515,7 @@ document.querySelectorAll("[data-progression]").forEach(button => {
       const chord = result.candidates.find(candidate => candidate.template.id === templateId);
       return progressionEntry(selection, chord);
     });
+    sequencePlayer.stop({ reset: true });
     state.progression.push(...entries);
     updateProgression();
     elements.status.textContent = t("progressionChanged");
@@ -1451,6 +1538,7 @@ elements.progressionList.addEventListener("click", event => {
     elements.scroll.scrollIntoView({ block: "center" });
     return;
   }
+  sequencePlayer.stop({ reset: true });
   if (action === "remove") state.progression.splice(index, 1);
   else {
     const next = index + (action === "earlier" ? -1 : 1);

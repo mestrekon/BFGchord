@@ -175,6 +175,14 @@ test('all eight tunings have independent open-note fixtures and 1,200 correct po
   }
 });
 
+test('sequence tempo preference restores valid BPM and rejects malformed or out-of-range values', () => {
+  for (const [value,expected] of [[40,40],[200,200],[120,120],[39,90],[201,90],[90.5,90],['120',90],[null,90]]) {
+    const context = vm.createContext({localStorage:{getItem(){return JSON.stringify({progressionTempo:value});}}});
+    vm.runInContext(source.split('const elements =')[0],context);
+    assert.equal(vm.runInContext('state.progressionTempo',context),expected);
+  }
+});
+
 test('Drop D changes only the sixth string and preserves real bass calculation', () => {
   for(let index=0;index<5;index++) assert.equal(domain.getNote(index,8,'sharp','dropD').midi,domain.getNote(index,8).midi);
   assert.equal(domain.getNote(5,2,'sharp','dropD').label,'E2');
