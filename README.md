@@ -6,10 +6,14 @@
 
 BFGchord is a personal learning and portfolio project built with HTML, CSS, and vanilla JavaScript. It brings together an interest in music and a background in Data Science and Analytics. The long-term goal is an integrated music analysis tool; this release connects explainable chord recognition, scale and mode exploration, and ordered chord progressions.
 
-**Current release: v0.6.3 — Cleaner playback controls.** Removed the audio-download badge from the fretboard controls. Enable **Loop on** beside the sequence controls to repeat the progression until stopped. Loop can be toggled during playback; turning it off finishes the current pass. Tempo, current-card highlighting, mixed tunings, and the sample-free sound remain available.
+**Current release: v0.6U — Local recording analysis.** The music-note icon beside the brand opens a separate song-analysis page. Choose an audio file, inspect experimental time-stamped chord estimates, correct them, and save individual chords or selected sections to the existing library. Spotify/YouTube Music/YouTube URLs are optional reference metadata; audio is never fetched from them.
 
 ## Features
 
+- A separate recording-analysis page with a header navigation icon, Turkish/English interface, and shared saved library.
+- Local file decoding and worker-based FFT/chroma analysis for ten basic chord types in all 12 roots, with approximate segment times and explicit silence/uncertain states.
+- Editable roots and chord types, paginated results, single-chord saving, and selected progressions of up to 16 steps.
+- Optional canonical Spotify/YouTube references and filenames stored with saved entries; no audio files, PCM, service credentials, or remote-song downloads.
 - Ordered progression playback with tempo, current-card highlighting, shared mute/volume, and independent sequence Stop.
 - Optional loop playback, live on/off switching, keyboard-accessible pressed state, and a remembered browser preference.
 - Saved mixed-tuning sequences play their actual fretted pitches without replacing the working fretboard.
@@ -61,6 +65,29 @@ python -m http.server 8000 --bind 127.0.0.1
 ```
 
 Then visit `http://127.0.0.1:8000`. Python is only an optional development server; it is not used by the application.
+
+The recording page is `songs.html`. Use an HTTP preview for worker-based analysis; browsers that block local-file workers fall back to chunked analysis on the main thread. Decoding support depends on the browser's audio codecs.
+
+## Analyze a recording (v0.6U)
+
+1. Click the music-note icon between the brand and Saved library. The separate page includes a guitar icon to return.
+2. Optionally paste a Spotify track, YouTube Music watch, YouTube watch, or `youtu.be` URL. The app canonicalizes supported HTTPS references without fetching their audio or metadata. A URL alone cannot produce an analysis.
+3. Choose a local audio file of up to 25 MiB and 8 minutes (mono or stereo), then press **Analyze file**. The browser must support its codec; WAV and MP3 are practical starting points. Analysis can be cancelled during metadata checking, decoding, or processing. Leaving or reloading clears the working analysis.
+4. Review likely chords and approximate time ranges. Silence and uncertain regions remain separate. Change a root or one of the ten supported chord types when needed; manual corrections are marked and do not retain a numerical match score.
+5. Select up to 16 chord sections in timeline order. Save a single selection as a chord, or save selected sections as a named progression. Longer songs can be saved in multiple sections. Audio data and full analysis results are not persisted.
+6. Open **Saved library**. The same browser-local library now includes the new entry, its filename, and optional reference link. Load a saved chord or append a saved sequence to use the existing playback/loop controls.
+
+Saved shapes are playable **standard-tuning, root-position guitar voicings** using exactly the chosen chord's pitch classes. Octaves are adapted for guitar; original instrument voicings, inversions, timing, silence, and rhythm are not reconstructed. Saved sequences use the existing four-beat-per-step timing. Check the estimates before saving.
+
+### Method and practical limits
+
+`song-analyzer.js` implements an original small baseline around a standard [chroma/template recognition approach](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C5/C5S2_ChordRec_Templates.html). The browser [decodes and resamples the selected file](https://developer.mozilla.org/en-US/docs/Web/API/BaseAudioContext/decodeAudioData) to 22,050 Hz with an [offline audio context](https://developer.mozilla.org/en-US/docs/Web/API/OfflineAudioContext). This does not play the recording or request a microphone.
+
+The analyzer uses 8,192-sample Hann windows, an approximately 250 ms hop, radix-2 FFT, interpolated spectral peaks, simple harmonic attenuation, and 12-bin pitch-class features. Cosine-style template matching compares major, minor, diminished, augmented, sus2, sus4, dominant seventh, major seventh, minor seventh, and half-diminished seventh chords. Weak, ambiguous, or silent regions are not guessed from adjacent labels. Contiguous matching frames merge; short/ambiguous detections are flagged for review. A worker keeps the UI responsive, and cancellation invalidates pending decode results and terminates processing.
+
+This is an **experimental baseline**, not a validated general-purpose commercial-song transcriber. Match scores are similarity measures, not calibrated correctness probabilities. Percussion, vocals, distortion, detuning, dense mixes, chord extensions, and changing bass notes can cause incorrect or missing labels. Timing is approximate because analysis windows overlap. Tests establish behavior on controlled isolated chords and invariants; no accuracy claim is made for arbitrary songs. No unsupported regions or missing parts are reconstructed.
+
+`song-tools.js` validates reference links and constructs compact guitar fingerings with a coverage-mask search, preserving the chosen root in the bass. `library.js` accepts optional bounded source metadata without migrating or changing existing entries. Storage failures never silently overwrite a library, and filenames/user titles are rendered as plain text.
 
 ## How to use
 
@@ -166,6 +193,11 @@ BFGchord/
 ├── library.js     # Versioned local storage, validation, library mutations
 ├── audio.js       # Pure plucked-string renderer and lazy Web Audio player
 ├── sequencer.js   # Ordered playback, absolute deadlines, cancellation, tempo
+├── songs.html     # Local recording analysis page
+├── songs.js       # File lifecycle, review/correction UI, shared-library saving
+├── song-analyzer.js # Pure FFT, chroma, templates, and segmentation
+├── song-worker.js # Background PCM analysis, progress messages
+├── song-tools.js  # Reference validation and guitar snapshot construction
 ├── script.js      # Music domain, translations, state, rendering, events
 ├── README.md
 ├── .gitignore
@@ -178,7 +210,8 @@ BFGchord/
     ├── interpretations.test.cjs # Distinct short names and all guitar-sized pitch sets
     ├── library.test.cjs # Persistence, exact recall, bounds, and storage failures
     ├── audio.test.cjs # Pitch/rendering, lazy resources, voices, cancellation, cache
-    └── sequencer.test.cjs # Order, timing, cancellation, failures, mixed tunings
+    ├── sequencer.test.cjs # Order, timing, cancellation, failures, mixed tunings
+    └── songs.test.cjs # DSP fixtures, voicings, safe references, source persistence
 ```
 
 `chords.js`, `scales.js`, and `progressions.js` separate the music engines from the interface and export the same implementations to Node tests. `scales.js` is independent of the chord engine; compatible collections are passed as data into contextual chord analysis. `progressions.js` accepts plain root, declared chord-tone, and sounded pitch-class data; it does not read the DOM or reinterpret the selected chord. Browser files use classic scripts so no bundler or server is required. `script.js` retains sections for the smaller fretboard domain and UI.
@@ -308,7 +341,7 @@ With Node.js installed, run the automated regression suite from the project fold
 node --test tests/*.test.cjs
 ```
 
-The 101 tests retain the original 150-position and 40-template regressions, and cover scale families, parent relationships, all 336 rooted collections, known-chord precedence, contextual naming, the exact screenshot fingering, and bilingual name search with exact and enharmonic tonics. Tuning tests cover 1,200 playable positions across eight profiles, independent open-note fixtures, Drop D isolation, open-tuning recognition, pitch-preserving example adaptation, invalid inputs, and saved tuning preferences. Progression tests cover all 12 transpositions of ii–V–I, natural/harmonic minor, relative-key alternatives, ordering, slash basses, chromatic roots, and every chord template in all 24 key comparisons. Exhaustive sweeps over all 4,096 pitch-class sets check strict-candidate coverage, complete scale containment/outside reporting, and that every derived candidate explains all selected pitches without silently inventing tones. This verifies consistency of the supported model, not universal correctness of every musical interpretation.
+The 112 tests retain the original 150-position and 40-template regressions, and cover scale families, parent relationships, all 336 rooted collections, known-chord precedence, contextual naming, the exact screenshot fingering, and bilingual name search with exact and enharmonic tonics. Tuning tests cover 1,200 playable positions across eight profiles, independent open-note fixtures, Drop D isolation, open-tuning recognition, pitch-preserving example adaptation, invalid inputs, and saved tuning preferences. Progression tests cover all 12 transpositions of ii–V–I, natural/harmonic minor, relative-key alternatives, ordering, slash basses, chromatic roots, and every chord template in all 24 key comparisons. Exhaustive sweeps over all 4,096 pitch-class sets check strict-candidate coverage, complete scale containment/outside reporting, and that every derived candidate explains all selected pitches without silently inventing tones. This verifies consistency of the supported model, not universal correctness of every musical interpretation.
 
 Library tests cover named chord/mixed-tuning progression round trips, exact alternative and composed interpretation recall across all eight tunings and both spellings, duplicate names, rename/delete/undo, stale-tab mutations, malformed/future schema preservation, blocked reads, failed writes, input bounds, and the 100-item / 16-step limits.
 
@@ -358,6 +391,8 @@ Sequence browser checks cover C–G–Am–F in order, loading/playing a saved s
 
 Loop browser checks verify last-to-first transitions over multiple passes, immediate Stop, enabling/disabling while playing, end-of-pass completion after disabling, mute/unmute without automatic restart, persistence without autoplay, keyboard operation, English/Turkish labels, and 320-pixel layout bounds.
 
+Recording tests cover known FFT bins, all ten template/root combinations, isolated major/minor/seventh recordings, decaying plucks, explicit silence, single tones, broadband noise, invalid PCM, reference validation, 120 exact root-position guitar snapshots, and source metadata through save/rename/delete/undo. Browser QA uses a short isolated C-major test recording with silence, a longer cancellation fixture, and a corrupt file. Checks cover native file selection, metadata/decode/worker completion, cancellation, invalid references/files, manual correction, duplicate names, shared-library save/recall/playback, optional source URLs, both languages, and 1440/390/320-pixel layouts. These fixtures are development-only and are not shipped with the site.
+
 ## Publish with GitHub Pages
 
 1. Create a public GitHub repository named `BFGchord`. If pushing this existing local repository, leave GitHub's initial README, license, and `.gitignore` options empty.
@@ -369,7 +404,7 @@ All asset paths are relative, so the repository subpath works without configurat
 
 For the existing repository, push the new commits to `https://github.com/mestrekon/BFGchord.git`. A configured Pages source can then publish the updated static files. The local development workflow does not push changes automatically.
 
-When changing CSS or JavaScript, bump the shared `?v=` value on all eight asset URLs in `index.html` in the same commit. This prevents a cached script or stylesheet from being combined with a newer page. Keep the visible release label and this README's current release in sync.
+When changing CSS or JavaScript, bump the shared `?v=` value across `index.html`, `songs.html`, the worker URL in `songs.js`, and its import in `song-worker.js`. This prevents cached scripts or styles from being combined with a newer page. Keep visible release labels and this README's current release in sync.
 
 ### Search visibility
 
@@ -389,6 +424,7 @@ The site map lives under this project URL. No project-level `robots.txt` is prov
 | v0.4 | Editable chord sequences, possible keys, Roman degrees | First version implemented |
 | v0.5 | Eight alternate/standard tuning profiles and tuning-aware snapshots | Implemented |
 | v0.6 | Synthesized note/chord and sequence playback, tempo, mute, volume | Implemented |
+| v0.6U | Local recording analysis, review, and shared-library saving | Experimental baseline implemented |
 | v0.7 | Microphone / connected guitar input | Research |
 | v0.8 | Audio-to-MIDI conversion | Research |
 | v1.0 | Integrated music analysis platform | Long-term goal |

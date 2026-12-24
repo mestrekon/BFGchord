@@ -27,8 +27,21 @@ const SavedLibrary = (() => {
     if (!Number.isSafeInteger(value.createdAt) || value.createdAt < 0 || !Number.isSafeInteger(value.updatedAt) || value.updatedAt < value.createdAt) fail("format");
     if (!Array.isArray(value.steps) || value.steps.length < 1 || value.steps.length > 16 || value.kind === "chord" && value.steps.length !== 1) fail("format");
     if (value.keyId !== null && (typeof value.keyId !== "string" || !/^(?:[0-9]|1[01]):(?:major|minor)$/.test(value.keyId))) fail("format");
-    return { id: value.id, kind: value.kind, title: value.title.trim(), createdAt: value.createdAt,
+    const record = { id: value.id, kind: value.kind, title: value.title.trim(), createdAt: value.createdAt,
       updatedAt: value.updatedAt, steps: Array.from(value.steps, snapshot), keyId: value.keyId };
+    if (value.source !== undefined) {
+      if (!value.source || !text(value.source.file, 180)) fail("format");
+      const source = { file: value.source.file, url: null };
+      if (value.source.url !== null) {
+        if (!text(value.source.url, 500)) fail("format");
+        let url;
+        try { url = new URL(value.source.url); } catch { fail("format"); }
+        if (url.protocol !== "https:" || url.username || url.password || url.port || !["open.spotify.com", "www.youtube.com", "music.youtube.com"].includes(url.hostname)) fail("format");
+        source.url = url.href;
+      }
+      record.source = source;
+    }
+    return record;
   }
 
   function normalize(items) {

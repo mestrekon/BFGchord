@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101714">
+  <meta name="description" content="BFGchord v0.6U: yüklediğin ses dosyasından olası akorları bul, incele ve gitar çalışma alanındaki kitaplığına kaydet.">
+  <link rel="canonical" href="https://mestrekon.github.io/BFGchord/songs.html">
+  <title>BFGchord | Şarkı analizi</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c5ef8a'/%3E%3Cpath d='M20 12v40m12-40v40m12-40v40M12 24h40M12 40h40' stroke='%23101714' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css?v=0.6U">
+  <script src="./chords.js?v=0.6U" defer></script>
+  <script src="./library.js?v=0.6U" defer></script>
+  <script src="./song-analyzer.js?v=0.6U" defer></script>
+  <script src="./song-tools.js?v=0.6U" defer></script>
+  <script src="./songs.js?v=0.6U" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#song-form" data-i18n="skip">Analize geç</a>
+  <header class="site-header shell">
+    <a class="brand" href="./" aria-label="BFGchord"><svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="11" fill="currentColor"/><path d="M13 8v24m7-24v24m7-24v24M8 15h24M8 25h24" stroke="#101714" stroke-width="1.5"/><circle cx="20" cy="20" r="4" fill="#101714"/></svg><span>BFG<span class="brand-light">chord</span><span class="brand-period">.</span></span></a>
+    <a class="page-switch" id="guitar-link" href="./" title="Gitar çalışma alanı" aria-label="Gitar çalışma alanı"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M8 4v16m8-16v16M3 10h18M3 15h18" stroke="currentColor" stroke-width="1.2"/></svg></a>
+    <nav class="library-nav"><a class="button button-secondary" href="./#saved-library"><span data-i18n="saved">Kaydedilenler</span><span class="library-count" id="song-library-count">0</span></a></nav>
+    <div class="header-meta"><span class="version">v0.6U <span data-i18n="version">Şarkı analizi</span></span><div class="segmented language-switch" role="group" aria-label="Dil / Language"><button type="button" data-language="tr" aria-pressed="true">TR</button><button type="button" data-language="en" aria-pressed="false">EN</button></div></div>
+  </header>
+  <main class="shell song-workspace">
+    <section class="song-intro" aria-labelledby="song-title"><p class="eyebrow" data-i18n="eyebrow">KAYITTAN AKORLARA</p><h1 id="song-title" data-i18n="title">Kaydı aç. Akorları keşfet.</h1><p class="intro-copy" data-i18n="intro">Ses dosyanı incele, olası akorları düzelt ve gitar çalışma alanındaki kitaplığına kaydet.</p><span class="quiet-tag" data-i18n="experimental">Deneysel analiz · sonuçları kontrol et</span></section>
+    <form class="panel song-form" id="song-form" novalidate>
+      <div class="result-heading"><h2 data-i18n="inputTitle">Analiz kaynağı</h2><a href="./" class="song-back" data-i18n="back">Gitar çalışma alanı</a></div>
+      <label for="song-url" data-i18n="urlLabel">Şarkı bağlantısı · isteğe bağlı</label><input id="song-url" type="url" inputmode="url" maxlength="500" autocomplete="off" placeholder="Spotify / YouTube Music / YouTube" aria-describedby="song-url-hint"><p class="song-field-hint" id="song-url-hint" data-i18n="urlHint">Bağlantı yalnızca kayda referans olur. Analiz için aşağıdan ses dosyasını seç; bağlantıdan ses indirilmez.</p>
+      <div class="song-file-zone"><label for="song-file" data-i18n="fileLabel">Ses dosyası seç</label><input id="song-file" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" aria-describedby="song-file-hint"><p class="song-field-hint" id="song-file-hint" data-i18n="fileHint">En fazla 25 MB ve 8 dakika. Dosya sunucuya yüklenmez; bu cihazda işlenir.</p></div>
+      <div class="song-form-actions"><button class="button button-primary" type="submit" id="song-analyze" disabled data-i18n="analyze">Dosyayı analiz et</button><button class="button button-quiet" type="button" id="song-cancel" disabled data-i18n="cancelAnalysis">Analizi durdur</button></div>
+      <p class="song-status" id="song-status" role="status" aria-live="polite"></p><progress id="song-progress" max="100" value="0" hidden aria-label="Analiz ilerlemesi"></progress>
+    </form>
+    <section class="panel song-results" id="song-results" hidden aria-labelledby="song-results-title">
+      <div class="result-heading"><div><p class="eyebrow" data-i18n="resultsEyebrow">İNCELE VE DÜZELT</p><h2 id="song-results-title" data-i18n="resultsTitle">Olası akorlar</h2></div><span class="quiet-tag" id="song-duration"></span></div>
+      <p class="song-result-note" data-i18n="resultHint">Bu bir tahmindir; özellikle vokal, davul ve yoğun mikslerde hata olabilir. Eşleşme puanı doğruluk olasılığı değildir. Sessiz ve belirsiz bölümler doldurulmaz.</p>
+      <div class="song-selection-toolbar"><button class="button button-secondary" type="button" id="song-select-first" data-i18n="first16">İlk 16 akoru seç</button><button class="button button-quiet" type="button" id="song-clear-selection" data-i18n="clearSelection">Seçimi temizle</button><strong id="song-selected-count"></strong></div>
+      <div class="song-table-scroll" tabindex="0" role="region" aria-label="Akor sonuçları"><table class="song-table"><thead><tr><th data-i18n="select">Seç</th><th data-i18n="time">Zaman</th><th data-i18n="chord">Olası akor</th><th data-i18n="match">Eşleşme</th><th data-i18n="correct">Düzelt</th></tr></thead><tbody id="song-rows"></tbody></table></div>
+      <div class="song-pagination"><button class="button button-quiet" id="song-previous" type="button" data-i18n="previous">Önceki</button><span id="song-page-number"></span><button class="button button-quiet" id="song-next" type="button" data-i18n="next">Sonraki</button></div>
+      <div class="song-save-toolbar"><button class="button button-primary" id="song-save-progression" type="button" disabled data-i18n="saveSequence">Seçimi dizi olarak kaydet</button><button class="button button-secondary" id="song-save-chord" type="button" disabled data-i18n="saveChord">Seçili akoru kaydet</button><a class="song-back" href="./#saved-library" data-i18n="openSaved">Kaydedilenleri aç</a></div>
+      <p class="song-field-hint" data-i18n="saveHint">Bir kayıtta en fazla 16 akor bulunur; uzun şarkıları bölümler halinde kaydet. Gitar şekilleri ve oktavları uyarlanır; kaydedilen dizi mevcut dört vuruşluk ritimle çalar.</p>
+    </section>
+    <details class="help panel song-help"><summary data-i18n="methodTitle">Analiz nasıl çalışıyor?</summary><div class="song-method"><p data-i18n="method">Kayıt kısa pencerelere ayrılır. FFT ile bulunan frekanslar 12 nota sınıfına toplanır ve 10 temel akor türüyle karşılaştırılır. Zamanlar yaklaşık; kayıt düzeni ve enstrümanlar sonucu etkiler. Tonik ve akor türünü elle düzeltebilirsin.</p><p data-i18n="privacy">Ses dosyası veya PCM verisi kaydedilmez. Yalnızca sen Kaydet dediğinde seçili akorlar, dosya adı ve varsa referans bağlantısı bu tarayıcıda saklanır.</p></div></details>
+  </main>
+  <footer class="site-footer shell"><span>BFGchord · v0.6U</span><p data-i18n="footer">Merakla tasarlandı. Müzikle gelişiyor.</p></footer>
+  <dialog class="library-dialog" id="song-save-dialog" aria-labelledby="song-save-title"><form id="song-save-form"><h2 id="song-save-title" data-i18n="saveTitle">Kitaplığa kaydet</h2><p class="library-dialog-preview" id="song-save-preview"></p><label for="song-save-name" data-i18n="name">Kayıt adı</label><input id="song-save-name" type="text" maxlength="80" required autocomplete="off" aria-describedby="song-save-error"><p id="song-save-error" class="library-form-error" role="alert"></p><div class="library-dialog-actions"><button class="button button-quiet" type="button" id="song-save-cancel" data-i18n="cancel">Vazgeç</button><button class="button button-primary" type="submit" data-i18n="save">Kaydet</button></div></form></dialog>
+  <noscript>Şarkı analizi için JavaScript gerekir.</noscript>
+</body>
+</html>

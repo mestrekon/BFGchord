@@ -126,7 +126,7 @@ function getProgressionPlaybackSteps(entries, accidental = "sharp") {
 // TRANSLATIONS — visible text, dynamic summaries, and accessible names live here.
 const translations = {
   tr: {
-    pageTitle: "BFGchord | Akor, Gam ve Progresyon Analizi", skip: "Klavyeye geç", version: "Döngülü çalma",
+    pageTitle: "BFGchord | Akor, Gam ve Progresyon Analizi", skip: "Klavyeye geç", version: "Şarkı analizi", songPage: "Şarkı analizi", sourceLink: "Kaynak bağlantısı",
     progressionLoopOn: "Döngü açık", progressionLoopOff: "Döngü kapalı", progressionLoopHint: "Açıkken son akordan sonra başa döner. Kapatırsan mevcut tur bitince durur.",
     progressionPlayback: "Dizi çalma", playProgression: "Diziyi çal", stopProgression: "Diziyi durdur", progressionTempo: "Tempo (BPM)",
     progressionPlaybackHint: "Her akor 4 vuruş. Döngü açıksa tekrarlar. Ses düzeyi, yukarıdaki gitar sesi ayarıyla ortaktır.",
@@ -221,7 +221,7 @@ const translations = {
     cleared: "Tüm teller susturuldu.", opened: "Tüm teller açık.", exampleLoaded: "Örnek şekil yüklendi.", updated: "Görünüm güncellendi."
   },
   en: {
-    pageTitle: "BFGchord | Chord, Scale & Progression Analysis", skip: "Skip to fretboard", version: "Loop playback",
+    pageTitle: "BFGchord | Chord, Scale & Progression Analysis", skip: "Skip to fretboard", version: "Song analysis", songPage: "Song analysis", sourceLink: "Source link",
     progressionLoopOn: "Loop on", progressionLoopOff: "Loop off", progressionLoopHint: "When on, the last chord returns to the first. Turning it off finishes the current pass.",
     progressionPlayback: "Sequence playback", playProgression: "Play sequence", stopProgression: "Stop sequence", progressionTempo: "Tempo (BPM)",
     progressionPlaybackHint: "Each chord lasts 4 beats. Loop repeats the sequence. Volume is shared with the guitar audio controls above.",
@@ -725,7 +725,16 @@ function renderSavedLibrary() {
       button.setAttribute("aria-label", t("libraryAction", item.title, t(label)));
       actions.append(button);
     });
-    card.append(heading, makeElement("p", "library-symbols", symbols), makeElement("p", "library-details", details), actions);
+    card.append(heading, makeElement("p", "library-symbols", symbols), makeElement("p", "library-details", details));
+    if (item.source) {
+      card.append(makeElement("p", "library-details", item.source.file));
+      if (item.source.url) {
+        const link = makeElement("a", "library-source-link", t("sourceLink"));
+        link.href = item.source.url; link.target = "_blank"; link.rel = "noopener noreferrer";
+        card.append(link);
+      }
+    }
+    card.append(actions);
     cards.append(card);
   });
   elements.libraryList.replaceChildren(cards);
@@ -1179,6 +1188,8 @@ function changeTuning(id) {
 function updateLanguage() {
   document.documentElement.lang = state.language;
   document.title = t("pageTitle");
+  document.querySelector("#song-page-link").setAttribute("aria-label", t("songPage"));
+  document.querySelector("#song-page-link").title = t("songPage");
   document.querySelectorAll("[data-i18n]").forEach(element => { element.textContent = t(element.dataset.i18n); });
   document.querySelectorAll("[data-language]").forEach(button => { button.setAttribute("aria-pressed", String(button.dataset.language === state.language)); });
   document.querySelectorAll("[data-accidental]").forEach(button => {
@@ -1580,9 +1591,11 @@ elements.progressionKeys.addEventListener("click", event => {
 });
 
 window.addEventListener("resize", updateBoard);
+window.addEventListener("pageshow", () => { library.data = SavedLibrary.read(libraryStorage); renderSavedLibrary(); });
 window.visualViewport?.addEventListener("resize", () => {
   if (state.scaleMenuOpen) positionScaleMenu();
 });
 
 buildFretboard();
 render();
+if (location.hash === "#saved-library") setLibraryOpen(true, false);
